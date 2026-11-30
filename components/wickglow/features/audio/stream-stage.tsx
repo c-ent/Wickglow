@@ -53,7 +53,8 @@ export function useEndStream() {
  */
 export function StreamStage({ style, plain = false, inert = false }: { style?: StyleProp<ViewStyle>; plain?: boolean; inert?: boolean }) {
   const { streamLinks, activeStreamId, closeStream } = useWickglow();
-  const open = openStreamEmbed(streamLinks, activeStreamId);
+  const effectiveId = plain ? (activeStreamId ?? streamLinks[0]?.id ?? null) : activeStreamId;
+  const open = openStreamEmbed(streamLinks, effectiveId);
   // In `plain` mode, the measured slot height; 0 until the first layout.
   const [fitted, setFitted] = useState(0);
   if (!open) return null;
