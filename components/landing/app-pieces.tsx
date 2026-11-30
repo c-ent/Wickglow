@@ -55,6 +55,24 @@ export function CandlesPreview({ times }: { times: readonly string[] }) {
   );
 }
 
+/**
+ * The app's candle flame alone, for the hero: a full candle cut off at the wax
+ * top, so only the flame, its halo and a fading wick show. Drawn only in the
+ * browser; the server keeps its space empty.
+ */
+export function HeroFlame() {
+  const client = useIsClient();
+  return (
+    <View style={styles.heroFlame} aria-hidden pointerEvents={NO_TOUCH}>
+      {client ? (
+        <View style={styles.heroFlameCandle}>
+          <Candle progress={1} lit paused={false} idle={false} smoke={false} dimming={false} mode="focus" mood={AMBER} swap={0} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** The app's level card (ring, name, XP bar), with the streak under it. */
 export function LevelPreview() {
   return (
@@ -294,7 +312,7 @@ const styles = StyleSheet.create({
     minHeight: 215,
     // The phone's Amber background, from the same mood the candle is drawn in.
     backgroundColor: AMBER.bgMid,
-    experimental_backgroundImage: `linear-gradient(180deg, ${AMBER.bgBase}, ${AMBER.bgMid} 72%, ${AMBER.bgGlow})`,
+    backgroundImage: `linear-gradient(180deg, ${AMBER.bgBase}, ${AMBER.bgMid} 72%, ${AMBER.bgGlow})`,
   }),
   candleCol: {
     flex: 1,
@@ -303,6 +321,23 @@ const styles = StyleSheet.create({
   candleBox: {
     width: '100%',
     height: 150,
+  },
+  // The candle is drawn at 1.4x its 200 x 380 viewBox. At full height its wax
+  // top sits at 100 units (140px) and its rim starts at 93, and the halo reaches
+  // 48px above the candle, so the candle starts 48px down and the box ends just
+  // above the rim, leaving the flame and a short fading wick.
+  heroFlame: {
+    width: 280,
+    height: 48 + 128,
+    overflow: 'hidden',
+    ...web({ maskImage: 'linear-gradient(to bottom, #000 90%, transparent)' }),
+  },
+  heroFlameCandle: {
+    position: 'absolute',
+    top: 48,
+    left: 0,
+    width: 280,
+    height: 532,
   },
   candleTime: {
     color: colors.textPrimary,

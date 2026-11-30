@@ -1,26 +1,26 @@
-import { colors, fade } from '@/src/theme/tokens';
+import { colors } from '@/src/theme/tokens';
 
-// Colours that only the landing page uses. The page is a darker, near-black
-// violet than the app's Amber scene, with the Amber flame as the only accent.
-// Everything else comes from `src/theme/tokens`.
+// Colours that only the landing page uses: warm browns with an Amber accent.
+// Text, accent and glow come from `src/theme/tokens` so the page matches the app's Amber mood.
 export const land = {
-  bg: '#0B0812',
-  /** The faint violet haze at the top left of the page. */
-  haze: '#3A2370',
-  card: fade('#FFFFFF', 0.04),
-  cardEdge: fade('#FFFFFF', 0.09),
-  cardSolid: '#14111C',
-  tile: fade(colors.accent, 0.14),
-  accent: colors.flame2,
-  accentSoft: colors.accent,
-  /** Candle wax in the feature pictures. */
-  waxLight: '#F6EBD3',
-  waxDark: '#D6C5A1',
-  /** The three dots in a window's title bar. */
-  dotClose: '#FF5F57',
-  dotMin: '#FEBC2E',
-  dotMax: '#28C840',
-  /** Primary button gradient, light to deep. */
-  buttonTop: '#FFC275',
-  buttonBottom: '#FF9438',
+  bg: '#1F140D',
+  /** The hero's base, top to bottom. */
+  heroTop: '#2A1A10',
+  heroMid: '#3E2312',
+  heroBottom: '#4A2A15',
+  text: colors.textPrimary,
+  textSoft: '#E2D1BF',
+  muted: '#C2AD98',
+  faint: '#A68E78',
+  link: '#DCCBB9',
+  /** Text on the cream button and the active tab. */
+  ink: '#24160D',
+  accent: colors.accent,
+  /** Warm white for faint fills, and for hairline borders, used through `fade`. */
+  wash: '#FFECD6',
+  line: '#FFE2C4',
+  windowBg: '#160E09',
+  phoneBg: '#120B07',
+  /** The orange in the window and phone shadows and the Android glow. */
+  glow: colors.flame3,
 } as const;

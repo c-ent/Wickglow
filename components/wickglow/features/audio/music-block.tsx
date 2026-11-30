@@ -263,7 +263,8 @@ function RowGap() {
 // like it contains the player. Shows a hint until something is playing.
 function EmbedSlot({ slotRef, onLayout }: { slotRef?: React.RefObject<React.ComponentRef<typeof View> | null>; onLayout?: () => void }) {
   const { streamLinks, activeStreamId } = useWickglow();
-  const open = openStreamEmbed(streamLinks, activeStreamId);
+  const effectiveId = activeStreamId ?? streamLinks[0]?.id ?? null;
+  const open = openStreamEmbed(streamLinks, effectiveId);
   const hint = streamLinks.length > 0
     ? 'Play a saved link and it shows here.'
     : 'Paste a link and the player shows here.';

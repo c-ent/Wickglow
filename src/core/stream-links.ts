@@ -38,6 +38,18 @@ export type StreamNavigation = 'allow' | 'block' | 'external';
 // `logic.tsx` keeps one saved link at a time.
 export const MAX_STREAM_LINKS = 30;
 
+export const DEFAULT_SPOTIFY_URL = 'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn';
+
+export const DEFAULT_SPOTIFY_LINK: StreamLink = {
+  id: 'spotify:playlist:37i9dQZF1DWWQRwui0ExPn',
+  service: 'spotify',
+  kind: 'playlist',
+  url: DEFAULT_SPOTIFY_URL,
+  title: 'Spotify playlist',
+};
+
+export const DEFAULT_STREAM_LINKS: readonly StreamLink[] = [DEFAULT_SPOTIFY_LINK];
+
 const MAX_INPUT_LENGTH = 2000;
 const SPOTIFY_ID = /^[A-Za-z0-9]{10,40}$/;
 const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;

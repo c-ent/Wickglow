@@ -1,5 +1,8 @@
 import {
   decideStreamNavigation,
+  DEFAULT_SPOTIFY_LINK,
+  DEFAULT_SPOTIFY_URL,
+  DEFAULT_STREAM_LINKS,
   parseStreamLink,
   parseStreamLinks,
   keepsWebPlaybackWhenHidden,
@@ -159,5 +162,16 @@ describe('parseStreamLinks', () => {
       'youtube:playlist:PLrAXtmRdnEQy6nuLMHjMZOz59Oq8xJbZt',
     ]);
     expect(parseStreamLinks(null)).toEqual([]);
+  });
+
+  it('provides a valid default Spotify stream link', () => {
+    expect(DEFAULT_STREAM_LINKS).toEqual([DEFAULT_SPOTIFY_LINK]);
+    expect(DEFAULT_SPOTIFY_LINK.service).toBe('spotify');
+    expect(DEFAULT_SPOTIFY_LINK.kind).toBe('playlist');
+    expect(DEFAULT_SPOTIFY_LINK.url).toBe(DEFAULT_SPOTIFY_URL);
+    expect(parseStreamLink(DEFAULT_SPOTIFY_URL)).toEqual({
+      ok: true,
+      link: DEFAULT_SPOTIFY_LINK,
+    });
   });
 });

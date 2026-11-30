@@ -5,7 +5,7 @@ import { emptyDay, restoreDayHistory } from '@/src/core/history';
 import { emptyLog, ProgressLog, sessionRecord, type FinishedRecord, type SessionRecord } from '@/src/core/progress-log';
 import type { SyncMeta } from '@/src/core/sync';
 import { OwnTrack, parseOwnTracks } from '@/src/core/own-tracks';
-import { parseStreamLinks, StreamLink } from '@/src/core/stream-links';
+import { DEFAULT_STREAM_LINKS, parseStreamLinks, StreamLink } from '@/src/core/stream-links';
 import { DEFAULT_MINUTES, MAX_MINUTES, MIN_MINUTES, modeDurationMs } from '@/src/core/phase';
 import { MusicEnd } from '@/src/core/session-end';
 import { parseDueDate } from '@/src/core/tasks';
@@ -84,7 +84,7 @@ export function createInitialState(now = Date.now()): SavedState {
     musicEnd: 'lower',
     musicLoop: false,
     ownTracks: [],
-    streamLinks: [],
+    streamLinks: [...DEFAULT_STREAM_LINKS],
     notificationsAsked: false,
     session: idleSession('focus', modeDurationMs(cfg, 'focus')),
     log: emptyLog(),
@@ -141,7 +141,10 @@ export function parseSavedState(raw: string | null, now = Date.now()): SavedStat
       cycle: readCount(saved.cycle),
       mix: readMix(saved.mix, fresh.mix),
       ownTracks: parseOwnTracks(saved.ownTracks),
-      streamLinks: parseStreamLinks(saved.streamLinks),
+      streamLinks: (() => {
+        const parsed = parseStreamLinks(saved.streamLinks);
+        return saved.streamLinks === undefined || parsed.length === 0 ? fresh.streamLinks : parsed;
+      })(),
       streak: readStreak(saved.streak),
       day: restored.day,
       days: restored.days,

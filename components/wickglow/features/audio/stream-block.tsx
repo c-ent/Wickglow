@@ -70,8 +70,9 @@ export function StreamBlock({
   // One row per saved link (currently at most one). Pressing the row plays it,
   // or stops it if it's the embed already showing. "Open" links (YouTube Music)
   // can't embed, so they always hand off to the other app instead of toggling.
+  const effectiveId = activeStreamId ?? (wide ? streamLinks[0]?.id ?? null : null);
   const links = streamLinks.map((link) => {
-    const selected = link.id === activeStreamId;
+    const selected = link.id === effectiveId;
     const opensOutside = playbackFor(link).kind === 'open';
     const service = streamServiceName(link.service);
     return (
@@ -80,7 +81,7 @@ export function StreamBlock({
           accessibilityRole="button"
           accessibilityState={{ selected }}
           accessibilityLabel={opensOutside ? `Open ${link.title}` : `Play ${link.title}`}
-          onPress={() => (selected && !opensOutside ? closeStream() : openStream(link.id))}
+          onPress={() => (selected && activeStreamId != null && !opensOutside ? closeStream() : openStream(link.id))}
           style={[
             wide ? wideStyles.item : [styles.trackBtn, styles.trackGrow],
             wide
