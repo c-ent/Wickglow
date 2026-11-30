@@ -1314,6 +1314,9 @@ const styles = StyleSheet.create({
   footerCompact: {
     flexDirection: 'column',
     justifyContent: 'center',
+    gap: 12,
+    paddingTop: 24,
+    paddingBottom: 32,
   },
   footerName: {
     color: land.muted,
