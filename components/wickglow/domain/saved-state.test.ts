@@ -1,5 +1,6 @@
 import { calendarKey, shiftCalendarDays } from '@/src/core/calendar';
 import { createInitialState, parseSavedState } from './saved-state';
+import { DEFAULT_SPOTIFY_LINK } from '@/src/core/stream-links';
 
 // The parse boundary under test: whatever is stored, `parseSavedState` must
 // return a usable state and never throw. The cases cover a clean start, a save
@@ -22,6 +23,8 @@ describe('saved day history', () => {
     expect(fresh.musicEnd).toBe('lower');
     expect(fresh.musicLoop).toBe(false);
     expect(fresh.notificationsAsked).toBe(false);
+    expect(fresh.streamLinks.length).toBe(1);
+    expect(fresh.streamLinks[0].service).toBe('spotify');
     expect(fresh.session).toEqual({ mode: 'focus', status: 'idle', endAt: null, remainingMs: 25 * 60_000, totalMs: 25 * 60_000 });
     expect(fresh.days[fresh.day.d]).toBe(fresh.day);
     expect(createInitialState(now).xp).toBe(0);
@@ -42,6 +45,16 @@ describe('saved day history', () => {
     expect(state.notificationsAsked).toBe(true);
     expect(state.session).toEqual({ mode: 'focus', status: 'running', endAt: now + 5_000, remainingMs: 5_000, totalMs: 25 * 60_000 });
     expect(state.mix.clock).toBe(0);
+  });
+
+  it('defaults streamLinks to the default Spotify link when empty or missing', () => {
+    expect(parseSavedState(null, now).streamLinks.length).toBe(1);
+    expect(parseSavedState(JSON.stringify({ streamLinks: [] }), now).streamLinks.length).toBe(1);
+    expect(parseSavedState(JSON.stringify({ streamLinks: [] }), now).streamLinks[0].service).toBe('spotify');
+    const custom = [{ url: 'https://www.youtube.com/playlist?list=PLrAXtmRdnEQy6nuLMHjMZOz59Oq8xJbZt' }];
+    const withCustom = parseSavedState(JSON.stringify({ streamLinks: custom }), now);
+    expect(withCustom.streamLinks.length).toBe(1);
+    expect(withCustom.streamLinks[0].service).toBe('youtube');
   });
 
   it('keeps the repeat setting, and defaults it off', () => {
@@ -136,7 +149,7 @@ describe('saved day history', () => {
   });
 
   it('keeps a public streaming link and drops one that is not', () => {
-    expect(parseSavedState(null, now).streamLinks).toEqual([]);
+    expect(parseSavedState(null, now).streamLinks).toEqual([DEFAULT_SPOTIFY_LINK]);
     const state = parseSavedState(JSON.stringify({
       streamLinks: [
         { url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=drop' },

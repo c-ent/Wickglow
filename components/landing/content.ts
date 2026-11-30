@@ -13,8 +13,6 @@ export const APK_URL = "https://drive.google.com/drive/folders/16YLvSxAZZvNAGfRc
 
 export const APP_VERSION = "1.0.0";
 
-export const SOURCE_URL = "https://github.com/c-ent/Wickglow";
-
 /**
  * The desktop screenshots in the gallery, in order; the first is shown first.
  * They are web-sized copies (WebP) of the originals in
@@ -40,8 +38,8 @@ export const GALLERY_ADDRESS = "wickglow.vercel.app";
 export const GALLERY: readonly GallerySlide[] = [
   {
     id: "meadow",
-    label: "Pixel art",
-    caption: "Pick a scene to study in, like a rainy pixel-art meadow.",
+    label: "Timer",
+    caption: "A big, calm timer over warm rain. Focus, short break or long break.",
     source: require("@/assets/landing/desktop.webp") as ImageSourcePropType,
     alt: "Wickglow on desktop: a 25:00 timer over a rainy pixel-art meadow, with the Scenes picker open",
     ratio: 1600 / 759,
@@ -73,15 +71,8 @@ export const PHONE_SHOT = {
   ratio: 374 / 816,
 };
 
-/** The slim bar under the hero: four short promises, each with a small icon. */
-export type StripIconName = "check" | "shield" | "user" | "bell";
-
-export const STRIP_ITEMS: readonly { icon: StripIconName; label: string }[] = [
-  { icon: "check", label: "Free" },
-  { icon: "shield", label: "No ads, no tracking" },
-  { icon: "user", label: "No account needed" },
-  { icon: "bell", label: "No harsh alarm" },
-];
+/** The pills under the hero. */
+export const STRIP_ITEMS: readonly string[] = ["Free", "No ads", "No account needed"];
 
 /**
  * The "What's inside" cards. Each one sits in the bento grid with a picture drawn
@@ -89,7 +80,7 @@ export const STRIP_ITEMS: readonly { icon: StripIconName; label: string }[] = [
  */
 export const BENTO = {
   candle: {
-    badge: "Candle on Android",
+    badge: "Candle on phones and tablets",
     title: "A Pomodoro timer with a candle",
     body: "Focus, short break and long break. The candle burns down as the session runs, and the time stays right even while your phone sleeps.",
     times: ["25:00", "12:30", "02:30"],
@@ -116,16 +107,3 @@ export const BENTO = {
   },
 } as const;
 
-/**
- * The four sample widgets floating around the hero. They are decoration drawn
- * from the app's own pieces, not live data: the numbers are examples. The level
- * widget reads `SAMPLE_LEVEL` (`web-helpers.ts`), the same sample as the bento card.
- */
-export const HERO_SAMPLE = {
-  time: "25:00",
-  timeCaption: "FOCUS · 1 OF 4",
-  streakTitle: "Daily streak",
-  streakCaption: "3 quests today",
-  mixLabel: "AMBIENT MIX",
-  mix: "Rain · Fireplace · Café",
-} as const;

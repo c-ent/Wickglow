@@ -37,6 +37,7 @@ What Wickglow has shipped, one line per feature. The detail of each change is in
 - Own music files on Android, copied into the app and played offline.
 - Nine ambient loops (CC0) with their own sliders; rain, embers, fireflies and waves show on screen.
 - Streaming links (Spotify, YouTube, YouTube Music, Apple Music) in the desktop web layout, playing in each service's own player.
+- Default Spotify playlist link (Spotify official lofi beats) loaded in the streaming player.
 - Bundled audio re-encoded to Opus 32 kbps (about 9.7 MB in all).
 
 ## Scenes
@@ -66,6 +67,7 @@ What Wickglow has shipped, one line per feature. The detail of each change is in
 ## Web
 
 - Landing page at `/` with the hero, gallery, feature cards and the Android download; the web app at `/app`; returning visitors skip to `/app`.
+- Landing hero shows the app's candle flame inside the ring. "Open in browser" leads, and "Download for Android" leads only on Android phones and tablets.
 - Privacy policy at `/privacy`, account deletion page at `/delete-account`; deployed on Vercel at <https://wickglow.vercel.app>.
 - "About Wickglow" link in Timer settings opens the landing page in a new tab.
 

@@ -18,119 +18,64 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import {
-  BellIcon,
-  CheckIcon,
-  ChevronIcon,
-  ChevronLeftIcon,
-  DownloadIcon,
-  FlameIcon,
-  LockIcon,
-  ShieldIcon,
-  UserIcon,
-} from '@/components/wickglow/shared/icons';
+import { ChevronIcon, ChevronLeftIcon } from '@/components/wickglow/shared/icons';
 import { useReducedMotion } from '@/components/wickglow/hooks/use-reduced-motion';
 import { LogoMark } from '@/components/wickglow/shared/logo';
-import { colors, fade, fonts, radius } from '@/src/theme/tokens';
+import { fade, fonts, radius } from '@/src/theme/tokens';
 import {
   APK_URL,
   APP_VERSION,
   type GallerySlide,
   BENTO,
-  HERO_SAMPLE,
   GALLERY,
   GALLERY_ADDRESS,
   PHONE_SHOT,
-  SOURCE_URL,
   STRIP_ITEMS,
-  type StripIconName,
 } from './content';
-import { CalendarNotes, CalendarPreview, CandlesPreview, LevelPreview, MixerPreview, SyncPreview, TasksPreview } from './app-pieces';
+import { CalendarNotes, CalendarPreview, CandlesPreview, HeroFlame, LevelPreview, MixerPreview, SyncPreview, TasksPreview } from './app-pieces';
 import { land } from './palette';
 import { APP_PATH, LANDING_HOME_PATH } from './returning-visitor';
-import { SAMPLE_LEVEL, useIsClient, web } from './web-helpers';
+import { useIsClient, web } from './web-helpers';
 
 // The web landing page at `/` (roadmap #12); the web app is at /app. The static export renders
 // it to plain HTML, so it reads without JavaScript. Sizes use wrapping rows,
 // max widths and CSS clamp(), not the window size, so the server render and
-// the browser render match. The one exception is the floating hero widgets:
-// they are decoration, drawn only in the browser and only on a wide window.
-
-type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
-
-const STRIP_ICONS: Record<StripIconName, IconComponent> = {
-  check: CheckIcon,
-  shield: ShieldIcon,
-  user: UserIcon,
-  bell: BellIcon,
-};
+// the browser render match.
 
 const TITLE = 'Wickglow: a calm lofi Pomodoro study timer';
 const DESCRIPTION =
   'A calm lofi Pomodoro study timer with XP, streaks, tasks and ambient sounds. Free for Android and the web.';
 
+// No monospace font is bundled, so this falls back to the system one.
+const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 /** True when this visitor allows motion. Starts false, so the server render and the first frame are still. */
 const MotionContext = createContext(false);
 
-// Looping hero animations (CSS keyframes through react-native-web).
-// Transforms are CSS strings: react-native-web drops the array form inside keyframes.
-const FLOAT = {
-  '0%': { transform: 'translateY(0px)' },
-  '50%': { transform: 'translateY(-8px)' },
-  '100%': { transform: 'translateY(0px)' },
-};
-const BREATHE = { '0%': { opacity: 0.7 }, '50%': { opacity: 1 }, '100%': { opacity: 0.7 } };
-const PULSE = {
-  '0%': { transform: 'scaleY(0.45)' },
-  '50%': { transform: 'scaleY(1)' },
-  '100%': { transform: 'scaleY(0.45)' },
-};
-
-// A candle's uneven flicker, for the accent word in the hero heading.
-const FLICKER = {
-  '0%': { opacity: 1 },
-  '18%': { opacity: 0.88 },
-  '22%': { opacity: 1 },
-  '47%': { opacity: 0.94 },
-  '53%': { opacity: 0.82 },
-  '58%': { opacity: 1 },
-  '83%': { opacity: 0.9 },
-  '100%': { opacity: 1 },
-};
-// The live dot in the eyebrow pill: grows and fades, like a pilot light.
-const GLOW_DOT = {
-  '0%': { opacity: 0.55, transform: 'scale(0.8)' },
-  '50%': { opacity: 1, transform: 'scale(1.15)' },
-  '100%': { opacity: 0.55, transform: 'scale(0.8)' },
-};
-// An ember rising behind the hero copy: fades in, drifts up and sideways, fades out.
-function rise(sway: number) {
-  return {
-    '0%': { opacity: 0, transform: 'translate(0px, 0px)' },
-    '15%': { opacity: 0.9, transform: `translate(${sway * 0.3}px, -50px)` },
-    '55%': { opacity: 0.6, transform: `translate(${sway}px, -200px)` },
-    '100%': { opacity: 0, transform: `translate(${sway * -0.4}px, -380px)` },
-  };
-}
 // react-native-web turns `animationKeyframes` into a CSS animation only in
 // StyleSheet.create; in an inline style it is dropped and nothing moves. So
 // the keyframes are registered here, and `loop` adds only the timing inline.
+// Transforms are CSS strings: react-native-web drops the array form inside keyframes.
 const FRAMES = StyleSheet.create({
-  float: web({ animationKeyframes: FLOAT }),
-  breathe: web({ animationKeyframes: BREATHE }),
-  pulse: web({ animationKeyframes: PULSE }),
-  flicker: web({ animationKeyframes: FLICKER }),
-  glowDot: web({ animationKeyframes: GLOW_DOT }),
-  riseLeft: web({ animationKeyframes: rise(-16) }),
-  riseRight: web({ animationKeyframes: rise(14) }),
+  float: web({
+    animationKeyframes: {
+      '0%': { transform: 'translateY(0px)' },
+      '50%': { transform: 'translateY(-8px)' },
+      '100%': { transform: 'translateY(0px)' },
+    },
+  }),
+  // A hero ember drifting up and back, brightening on the way.
+  drift: web({
+    animationKeyframes: {
+      '0%': { transform: 'translate(0px, 0px)', opacity: 0.25 },
+      '50%': { transform: 'translate(12px, -26px)', opacity: 0.9 },
+      '100%': { transform: 'translate(0px, 0px)', opacity: 0.25 },
+    },
+  }),
   // The gallery's timer bar, filling once from the left.
   fill: web({ animationKeyframes: { '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'scaleX(1)' } } }),
 });
 type Frames = (typeof FRAMES)[keyof typeof FRAMES];
-const RISE_LEFT = FRAMES.riseLeft;
-const RISE_RIGHT = FRAMES.riseRight;
 
 function loop(frames: Frames, seconds: number, delaySeconds = 0, timing = 'ease-in-out') {
   return [frames, web({
@@ -138,7 +83,6 @@ function loop(frames: Frames, seconds: number, delaySeconds = 0, timing = 'ease-
     animationDelay: `${delaySeconds}s`,
     animationIterationCount: 'infinite',
     animationTimingFunction: timing,
-    // Holds the first frame through the delay, so an ember waits unseen.
     animationFillMode: 'both',
   })];
 }
@@ -172,12 +116,11 @@ function Reveal({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   delay?: number;
-  /** A card: under the mouse it warms its border, lifts (motion allowed) and a soft light follows the pointer. */
+  /** A card: under the mouse it warms its border and lifts (motion allowed). */
   lift?: boolean;
 }) {
   const motion = useContext(MotionContext);
   const ref = useRef<React.ComponentRef<typeof View>>(null);
-  const spotRef = useRef<React.ComponentRef<typeof View>>(null);
   const [phase, setPhase] = useState<'visible' | 'hidden' | 'shown'>('visible');
   const [hovered, hoverProps] = useHover();
 
@@ -188,18 +131,7 @@ function Reveal({
     return () => clearTimeout(timer);
   }, [delay, phase]);
 
-  // The light follows the pointer, written straight to the element so a mouse
-  // move does not re-render the card.
-  const onMouseMove = (event: { nativeEvent: MouseEvent }) => {
-    const card = ref.current as unknown as HTMLElement | null;
-    const spot = spotRef.current as unknown as HTMLElement | null;
-    if (!card || !spot) return;
-    const box = card.getBoundingClientRect();
-    const x = event.nativeEvent.clientX - box.left;
-    const y = event.nativeEvent.clientY - box.top;
-    spot.style.backgroundImage = `radial-gradient(380px circle at ${x}px ${y}px, ${fade(land.accent, 0.13)}, transparent 70%)`;
-  };
-  const liftProps = lift ? ({ ...hoverProps, onMouseMove } as object) : {};
+  const liftProps = lift ? hoverProps : {};
 
   useEffect(() => {
     const node = ref.current as unknown as HTMLElement | null;
@@ -249,7 +181,6 @@ function Reveal({
         lift && hovered && motion && styles.liftUp,
       ]}
     >
-      {lift ? <View ref={spotRef} pointerEvents="none" style={[styles.spot, hovered && styles.spotOn]} /> : null}
       {children}
     </View>
   );
@@ -259,18 +190,20 @@ export function LandingPage() {
   useFonts({
     [fonts.time]: Outfit_200ExtraLight,
     [fonts.timeLight]: Outfit_300Light,
-    // The app's own pieces (level card and others) use these two.
     [fonts.timeRegular]: Outfit_400Regular,
     [fonts.timeMedium]: Outfit_500Medium,
+    // The app's own pieces in the feature cards use these.
     [fonts.body]: Figtree_400Regular,
     [fonts.bodyMedium]: Figtree_500Medium,
     [fonts.bodySemibold]: Figtree_600SemiBold,
   });
   const isClient = useIsClient();
   const { width } = useWindowDimensions();
-  const showWidgets = isClient && width >= 1180;
-  const compact = isClient && width < 600;
+  const compact = isClient && width < 640;
+  const stacked = isClient && width < 860;
   const motion = !useReducedMotion();
+  // Known only after hydration, so the server render (and every non-Android visitor) leads with the browser app.
+  const android = isClient && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
   return (
     <MotionContext.Provider value={motion}>
@@ -285,81 +218,86 @@ export function LandingPage() {
       <meta property="og:description" content={DESCRIPTION} />
       <meta property="og:type" content="website" />
 
-      {/* Background light: violet haze, then three Amber glows down the page. */}
-      <View style={[styles.glow, styles.glowHaze]} pointerEvents="none" />
-      <View style={[styles.glow, styles.glowHero, motion && loop(FRAMES.breathe, 9)]} pointerEvents="none" />
-      <View style={[styles.glow, styles.glowRight]} pointerEvents="none" />
-
-      <View style={styles.nav}>
-        {/* The logo goes back to the top of the landing page. `/?home`, so a
-            returning visitor is not sent on to the app. */}
-        <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
-          <LogoMark size={28} />
-          <Text style={styles.brandText}>Wickglow</Text>
-        </Anchor>
-        <View style={styles.navRight}>
-          {compact ? null : (
-            <View style={styles.navLinks}>
-              <TextLink href="#features" style={styles.navLinkText} label="Features" />
-              <TextLink href="#android" style={styles.navLinkText} label="Android" />
-            </View>
-          )}
-          <Anchor href={APP_PATH} style={styles.navButton} hoverStyle={styles.navButtonOn}>
-            <Text style={styles.navButtonText}>Open the app</Text>
-          </Anchor>
-        </View>
-      </View>
-
-      {/* Hero */}
+      {/* Hero: a full-height screen with the glowing ring behind the copy. */}
       <View style={styles.hero}>
-        {isClient && motion ? <HeroEmbers /> : null}
-        {showWidgets ? <HeroWidgets /> : null}
-        <View style={styles.heroCopy}>
-          <View style={styles.eyebrowPill}>
-            <View style={[styles.eyebrowDot, motion && loop(FRAMES.glowDot, 2.6)]} />
-            <Text style={styles.eyebrowPillText}>Lofi Pomodoro study timer</Text>
+        <View style={styles.fx} pointerEvents="none" aria-hidden>
+          <View style={styles.ring} />
+          <Text style={styles.ascii}>{ASCII}</Text>
+          {EMBERS.map((ember, index) => (
+            <View
+              key={index}
+              style={[
+                styles.ember,
+                { left: ember.left, top: ember.top, width: ember.size, height: ember.size },
+                motion && loop(FRAMES.drift, ember.seconds, ember.delay),
+              ]}
+            />
+          ))}
+        </View>
+
+        <View style={styles.header}>
+          {/* `/?home`, so a returning visitor is not sent on to the app. */}
+          <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
+            <LogoMark size={22} />
+            <Text style={styles.brandText}>Wickglow</Text>
+          </Anchor>
+          <View style={styles.nav}>
+            {compact ? null : (
+              <>
+                <TextLink href="#features" style={styles.navLink} label="Features" />
+                <TextLink href="#android" style={styles.navLink} label="Android" />
+              </>
+            )}
+            <Anchor href={APP_PATH} style={[styles.button, styles.buttonSmall, styles.ghost]} hoverStyle={styles.ghostOn}>
+              <Text style={[styles.buttonText, styles.buttonTextSmall]}>Open the app</Text>
+            </Anchor>
           </View>
+        </View>
+
+        <View style={styles.heroCenter}>
+          <HeroFlame />
           <Text role="heading" aria-level={1} style={styles.heroTitle}>
-            Get the work <Text style={[styles.heroAccent, motion && loop(FRAMES.flicker, 5)]}>done.</Text>
+            Get the work done.
           </Text>
           <Text style={styles.heroBody}>
-            Wickglow is a calm focus timer with lofi music, ambient sounds, tasks and gentle progress. Earn XP for
-            every focus minute and keep your streak burning.
+            A calm focus timer with lofi music, rain sounds and a candle that burns while you work.
           </Text>
-          <View style={styles.ctaRow}>
-            <DownloadButton />
-            <BrowserButton />
+          <View style={styles.actions}>
+            {android ? (
+              <>
+                <DownloadButton primary />
+                <BrowserButton />
+              </>
+            ) : (
+              <>
+                <BrowserButton primary />
+                <DownloadButton />
+              </>
+            )}
           </View>
-          <Text style={styles.ctaNote}>Free · Android APK · Google Play coming soon</Text>
+        </View>
+
+        <View style={styles.pills}>
+          {STRIP_ITEMS.map((label) => (
+            <View key={label} style={styles.pill}>
+              <View style={styles.pillDot} />
+              <Text style={styles.pillText}>{label}</Text>
+            </View>
+          ))}
         </View>
       </View>
 
-      {/* Strip */}
-      <Reveal style={[styles.strip, compact && styles.stripCompact]}>
-        {STRIP_ITEMS.map((item) => {
-          const Icon = STRIP_ICONS[item.icon];
-          return (
-            <View key={item.label} style={[styles.stripItem, compact && styles.stripItemCompact]}>
-              <View style={compact && styles.stripIconCompact}>
-                <Icon size={15} color={land.accentSoft} />
-              </View>
-              <Text style={[styles.stripLabel, compact && styles.stripLabelCompact]}>{item.label}</Text>
-            </View>
-          );
-        })}
-      </Reveal>
-
       {/* Gallery */}
-      <View style={styles.section}>
-        <SectionHeading eyebrow="See it in action" title="A quiet place to get the work done" />
+      <View style={[styles.section, styles.demo]}>
+        <SectionHeading title="Press start and stay on task" />
         <Reveal>
           <Gallery slides={GALLERY} />
         </Reveal>
       </View>
 
       {/* What's inside */}
-      <View id="features" style={styles.section}>
-        <SectionHeading eyebrow="What's inside" title="Everything a study session needs" align="start" />
+      <View id="features" style={[styles.section, styles.features]}>
+        <SectionHeading title="Everything a study session needs, nothing it doesn't." align="start" />
         <View style={styles.bentoGrid}>
           <View style={styles.bentoRow}>
             <Reveal lift style={[styles.bento, styles.bentoCandle]}>
@@ -406,82 +344,64 @@ export function LandingPage() {
         </View>
       </View>
 
-      {/* Download */}
-      <View id="android" style={styles.section}>
-        <Reveal style={styles.download}>
-          <View style={styles.downloadGlow} pointerEvents="none" />
-          <View style={[styles.downloadCopy, compact && styles.downloadCopyCompact]}>
-            <LogoMark size={48} />
-            <Text
-              role="heading"
-              aria-level={2}
-              style={[styles.downloadTitle, compact && styles.downloadTextCompact]}
-            >
+      {/* Android */}
+      <View id="android" style={styles.androidSection}>
+        <Reveal style={[styles.android, stacked && styles.androidStacked]}>
+          <View style={stacked ? styles.androidTextStacked : styles.androidText}>
+            <Text role="heading" aria-level={2} style={[styles.sectionTitle, stacked && styles.center]}>
               Get Wickglow for Android
             </Text>
-            <Text style={[styles.downloadBody, compact && styles.downloadTextCompact]}>
-              Wickglow is not on Google Play yet. Download the APK and open it on your phone. The first time,
-              Android asks you to allow installs from your browser or file manager.
+            <Text style={[styles.text, styles.androidBody, stacked && styles.center]}>
+              Not on Google Play yet. Download the APK and allow installs from your browser the first time.
             </Text>
-            <View style={[styles.ctaRow, !compact && styles.ctaRowStart]}>
-              <DownloadButton />
+            <View style={[styles.actions, styles.actionsLeft, stacked && styles.actionsCentered]}>
+              <DownloadButton primary />
               <BrowserButton />
             </View>
-            <Text style={[styles.ctaNote, !compact && styles.ctaNoteStart]}>Version {APP_VERSION}</Text>
+            <Text style={[styles.version, stacked && styles.center]}>v{APP_VERSION} · APK file on Google Drive</Text>
           </View>
           <PhoneShot />
         </Reveal>
       </View>
 
-      <Reveal style={[styles.footer, compact && styles.footerCompact]}>
-        <View style={[styles.footerBrand, compact && styles.footerBrandCompact]}>
-          <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
-            <LogoMark size={24} />
-            <Text style={styles.footerName}>Wickglow</Text>
-          </Anchor>
-          <Text style={styles.footerTagline}>A calm lofi Pomodoro study timer</Text>
-        </View>
+      {/* No Reveal: at the very bottom the footer can never scroll far enough in to trigger it. */}
+      <View role="contentinfo" style={[styles.footer, compact && styles.footerCompact]}>
+        <Text style={styles.footerName}>Wickglow</Text>
         <View style={[styles.footerLinks, compact && styles.footerLinksCompact]}>
-          <TextLink href={APP_PATH} style={styles.footerLink} label="Open the app" />
-          <TextLink href="/privacy" style={styles.footerLink} label="Privacy" />
-          <TextLink href="/delete-account" style={styles.footerLink} label="Delete account" />
-          <TextLink href={SOURCE_URL} external style={styles.footerLink} label="Source on GitHub" />
+          <TextLink href="/privacy" style={styles.navLink} label="Privacy" />
         </View>
-      </Reveal>
+      </View>
     </ScrollView>
     </MotionContext.Provider>
   );
 }
 
-function DownloadButton() {
-  const motion = useContext(MotionContext);
+function ActionButton({ href, external, primary, label }: { href: string; external?: boolean; primary?: boolean; label: string }) {
   return (
     <Anchor
-      href={APK_URL}
-      external
-      style={[styles.button, styles.buttonPrimary, styles.buttonInner]}
-      hoverStyle={[styles.buttonPrimaryOn, motion && styles.buttonUp]}
+      href={href}
+      external={external}
+      style={[styles.button, primary ? styles.primary : styles.ghost]}
+      hoverStyle={primary ? styles.primaryOn : styles.ghostOn}
     >
-      <DownloadIcon size={18} color={colors.textInverse} />
-      <Text style={styles.buttonPrimaryText}>Download APK</Text>
+      <Text style={[styles.buttonText, primary && styles.primaryText]}>{label}</Text>
     </Anchor>
   );
 }
 
-function BrowserButton() {
-  const motion = useContext(MotionContext);
-  return (
-    <Anchor href={APP_PATH} style={[styles.button, styles.buttonGhost]} hoverStyle={[styles.buttonGhostOn, motion && styles.buttonUp]}>
-      <Text style={styles.buttonGhostText}>Open in browser</Text>
-    </Anchor>
-  );
+function DownloadButton({ primary }: { primary?: boolean }) {
+  return <ActionButton href={APK_URL} external primary={primary} label="Download for Android" />;
+}
+
+function BrowserButton({ primary }: { primary?: boolean }) {
+  return <ActionButton href={APP_PATH} primary={primary} label="Open in browser" />;
 }
 
 /**
  * A real `<a>` on web. react-native-web renders a View with `href` as an
- * anchor. Plain anchors, not expo-router's Link, because /privacy and
- * /delete-account are static files in `public/`, not app routes, so a
- * client-side navigation to them would land on the not-found screen.
+ * anchor. Plain anchors, not expo-router's Link, because /privacy is a
+ * static file in `public/`, not an app route, so a client-side navigation to
+ * it would land on the not-found screen.
  */
 function Anchor({
   href,
@@ -522,7 +442,7 @@ function TextLink({ href, external, style, label }: { href: string; external?: b
 
 /**
  * One browser-style window of screenshots that loops forever. Swipe or scroll sideways,
- * press the arrows, or pick a scene tab; past the last slide it carries on to the first,
+ * press the arrows, or pick a tab; past the last slide it carries on to the first,
  * and back from the first to the last. It is a plain horizontal scroller with CSS
  * scroll snapping, so touch swiping, trackpads and keyboard scrolling all work. The
  * window takes the exact shape of the screenshots, so nothing is cropped or padded.
@@ -691,23 +611,18 @@ function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
   return (
     // Keyboard focus on a gallery control is the visitor taking over, so autoplay stops for good.
     <View ref={wrapRef} {...hoverProps} {...({ onFocus: () => setAuto(false) } as object)}>
-      {/* Warm light under the window, as if the screen glows onto the desk. */}
-      <View style={styles.galleryGlow} pointerEvents="none" />
-      <View style={styles.mac}>
-        <View style={styles.macBar}>
-          <View style={styles.macDots}>
-            <View style={[styles.macDot, { backgroundColor: land.dotClose }]} />
-            <View style={[styles.macDot, { backgroundColor: land.dotMin }]} />
-            <View style={[styles.macDot, { backgroundColor: land.dotMax }]} />
+      <View style={styles.browser}>
+        <View style={styles.browserBar}>
+          <View style={styles.browserDots}>
+            <View style={styles.browserDot} />
+            <View style={styles.browserDot} />
+            <View style={styles.browserDot} />
           </View>
-          <View style={styles.address} aria-hidden>
-            <LockIcon size={11} color={colors.textMuted} />
-            <Text numberOfLines={1} style={styles.addressText}>
-              {GALLERY_ADDRESS}
-            </Text>
-          </View>
+          <Text numberOfLines={1} style={styles.address} aria-hidden>
+            {GALLERY_ADDRESS}
+          </Text>
           {/* Balances the dots so the address sits in the middle. */}
-          <View style={styles.macDots} />
+          <View style={styles.browserDots} />
         </View>
         {/* A swipe is the visitor choosing a slide, so autoplay stops. */}
         <View style={styles.viewport} onTouchStart={takeOver} {...({ onWheel } as object)}>
@@ -745,7 +660,7 @@ function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
             }}
             style={[styles.arrow, styles.arrowLeft]}
           >
-            <ChevronLeftIcon size={22} color={colors.textPrimary} />
+            <ChevronLeftIcon size={22} color={land.text} />
           </Pressable>
           <Pressable
             role="button"
@@ -756,11 +671,11 @@ function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
             }}
             style={[styles.arrow, styles.arrowRight]}
           >
-            <ChevronIcon size={22} color={colors.textPrimary} />
+            <ChevronIcon size={22} color={land.text} />
           </Pressable>
         </View>
       </View>
-      <View style={styles.tabs} role="tablist" aria-label="Screenshots">
+      <View style={styles.tabs} role="tablist" aria-label="App views">
         {slides.map((slide, position) => {
           const on = position === index;
           return (
@@ -791,14 +706,14 @@ function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
         })}
       </View>
       {/* Autoplay changes are not announced; a slide the visitor picks is. */}
-      <Text style={styles.galleryCaption} aria-live={running ? 'off' : 'polite'}>
+      <Text style={styles.caption} aria-live={running ? 'off' : 'polite'}>
         {slides[index]?.caption}
       </Text>
     </View>
   );
 }
 
-/** The phone screenshot in a slim device frame. It floats gently, like the hero widgets. */
+/** The phone screenshot in a device frame. It floats gently. */
 function PhoneShot() {
   const motion = useContext(MotionContext);
   return (
@@ -810,20 +725,11 @@ function PhoneShot() {
   );
 }
 
-function SectionHeading({
-  eyebrow,
-  title,
-  align = 'center',
-}: {
-  eyebrow: string;
-  title: string;
-  align?: 'center' | 'start';
-}) {
+function SectionHeading({ title, align = 'center' }: { title: string; align?: 'center' | 'start' }) {
   const start = align === 'start';
   return (
     <Reveal style={[styles.sectionHead, start && styles.sectionHeadStart]}>
-      <Text style={[styles.eyebrow, start && styles.textStart]}>{eyebrow}</Text>
-      <Text role="heading" aria-level={2} style={[styles.sectionTitle, start && styles.textStart]}>
+      <Text role="heading" aria-level={2} style={[styles.sectionTitle, !start && styles.center]}>
         {title}
       </Text>
     </Reveal>
@@ -837,120 +743,38 @@ function BentoCopy({ title, body }: { title: string; body: string }) {
       <Text role="heading" aria-level={3} style={styles.bentoTitle}>
         {title}
       </Text>
-      <Text style={styles.bentoBody}>{body}</Text>
+      <Text style={styles.text}>{body}</Text>
     </View>
   );
 }
 
-// Where each hero ember starts (% across the hero), its size, how long one
-// rise takes, its delay, and which way it sways. Fixed, so every visit looks the same.
-const EMBERS = [
-  { left: 9, size: 4, seconds: 9, delay: 0, sway: RISE_RIGHT },
-  { left: 17, size: 3, seconds: 11, delay: 3.2, sway: RISE_LEFT },
-  { left: 26, size: 5, seconds: 10, delay: 6.1, sway: RISE_RIGHT },
-  { left: 34, size: 3, seconds: 12, delay: 1.4, sway: RISE_LEFT },
-  { left: 42, size: 4, seconds: 9.5, delay: 7.8, sway: RISE_RIGHT },
-  { left: 50, size: 3, seconds: 11.5, delay: 4.6, sway: RISE_LEFT },
-  { left: 58, size: 5, seconds: 10.5, delay: 2.3, sway: RISE_RIGHT },
-  { left: 66, size: 3, seconds: 12.5, delay: 8.9, sway: RISE_LEFT },
-  { left: 74, size: 4, seconds: 9, delay: 5.4, sway: RISE_RIGHT },
-  { left: 83, size: 3, seconds: 11, delay: 0.8, sway: RISE_LEFT },
-  { left: 91, size: 4, seconds: 10, delay: 6.9, sway: RISE_RIGHT },
-];
+// Fixed pseudo-random digits and embers, so the server render and the browser match.
+const random = (() => {
+  let seed = 11;
+  return () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+})();
 
-/** Warm embers drifting up behind the hero copy. Decoration, drawn only in the browser with motion allowed. */
-function HeroEmbers() {
-  return (
-    <View style={styles.embers} pointerEvents="none" aria-hidden>
-      {EMBERS.map((ember) => (
-        <View
-          key={ember.left}
-          style={[
-            styles.ember,
-            {
-              left: `${ember.left}%`,
-              width: ember.size,
-              height: ember.size,
-              borderRadius: ember.size / 2,
-            },
-            loop(ember.sway, ember.seconds, ember.delay, 'linear'),
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
+const ASCII = (() => {
+  const chars = '0123456789:.:.·  ';
+  return Array.from({ length: 60 }, () =>
+    Array.from({ length: 200 }, () => chars[Math.floor(random() * chars.length)]).join(''),
+  ).join('\n');
+})();
 
-/** Four sample widgets around the hero: the app's own pieces, as decoration. */
-function HeroWidgets() {
-  const motion = useContext(MotionContext);
-  const { level, left: xp, need: xpToNext } = SAMPLE_LEVEL;
-  const ring = 22;
-  const circumference = 2 * Math.PI * ring;
-  const bars = [8, 14, 20, 12, 26, 18, 30, 16, 24, 10, 20, 14, 8];
-  return (
-    <View style={styles.widgets} pointerEvents="none" aria-hidden>
-      <View style={[styles.widget, styles.widgetTimer, motion && loop(FRAMES.float, 6)]}>
-        <Svg width={54} height={54} viewBox="0 0 54 54">
-          <Circle cx={27} cy={27} r={ring} stroke={fade('#FFFFFF', 0.1)} strokeWidth={4} fill="none" />
-          <Circle
-            cx={27}
-            cy={27}
-            r={ring}
-            stroke={land.accent}
-            strokeWidth={4}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${circumference * 0.72} ${circumference}`}
-            transform="rotate(-90 27 27)"
-          />
-        </Svg>
-        <View>
-          <Text style={styles.widgetTime}>{HERO_SAMPLE.time}</Text>
-          <Text style={styles.widgetCaps}>{HERO_SAMPLE.timeCaption}</Text>
-        </View>
-      </View>
+const EMBERS = Array.from({ length: 12 }, () => ({
+  left: `${(random() * 100).toFixed(1)}%`,
+  top: `${(10 + random() * 85).toFixed(1)}%`,
+  size: 2 + random() * 3,
+  seconds: 5 + random() * 6,
+  delay: -random() * 8,
+})) as { left: `${number}%`; top: `${number}%`; size: number; seconds: number; delay: number }[];
 
-      <View style={[styles.widget, styles.widgetStreak, motion && loop(FRAMES.float, 7, 1.2)]}>
-        <View style={styles.tile}>
-          <FlameIcon size={18} color={land.accent} />
-        </View>
-        <View>
-          <Text style={styles.widgetTitle}>{HERO_SAMPLE.streakTitle}</Text>
-          <Text style={styles.widgetSmall}>{HERO_SAMPLE.streakCaption}</Text>
-        </View>
-      </View>
-
-      <View style={[styles.widget, styles.widgetLevel, motion && loop(FRAMES.float, 6.5, 0.6)]}>
-        <View style={styles.levelBadge}>
-          <Text style={styles.levelBadgeText}>{level}</Text>
-        </View>
-        <View style={styles.levelBody}>
-          <Text style={styles.widgetTitle}>Level {level}</Text>
-          <Text style={styles.widgetSmall}>
-            {xp} / {xpToNext} XP
-          </Text>
-          <View style={styles.xpTrack}>
-            <View style={[styles.xpFill, { width: `${Math.round((xp / xpToNext) * 100)}%` }]} />
-          </View>
-        </View>
-      </View>
-
-      <View style={[styles.widget, styles.widgetMix, motion && loop(FRAMES.float, 7.5, 1.8)]}>
-        <Text style={styles.widgetCaps}>{HERO_SAMPLE.mixLabel}</Text>
-        <Text style={styles.widgetTitle}>{HERO_SAMPLE.mix}</Text>
-        <View style={styles.wave}>
-          {bars.map((height, index) => (
-            <View key={index} style={[styles.waveBar, { height }, motion && loop(FRAMES.pulse, 1.3, index * 0.11)]} />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-const MAX = 1040;
-const WIDE = 1296;
+const MAX = 1120;
+// Half-width and half-height of the hero ring. Its colour stops are percentages of these.
+const RING_SIZE = 'ellipse max(330px, min(720px, 74vw)) 720px at 50% 50%';
 
 const styles = StyleSheet.create({
   page: {
@@ -959,49 +783,57 @@ const styles = StyleSheet.create({
   },
   pageContent: {
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 32,
     overflow: 'hidden',
   },
 
-  // Background light
-  glow: {
+  // Hero
+  hero: web({
+    width: '100%',
+    minHeight: '100vh',
+    overflow: 'hidden',
+    // react-native-web drops a background with two gradients, so the ring is its own layer (`ring`).
+    backgroundImage: `linear-gradient(to bottom, ${land.heroTop}, ${land.heroMid} 70%, ${land.heroBottom})`,
+  }),
+  fx: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+  },
+  // The glowing ring: dark core, rust, bright orange, fading out 720px from the centre.
+  // On a narrow screen it narrows into a tall ellipse (RING_SIZE), so the orange
+  // stays at the screen's edges instead of falling off them.
+  ring: web({
+    ...StyleSheet.absoluteFill,
+    backgroundImage: `radial-gradient(${RING_SIZE}, #26160c 0, #26160c 40.3%, #5c2c10 51.4%, #e06d1e 59%, #8a3c12 70.8%, rgba(90,44,16,0) 100%)`,
+  }),
+  // Faint timer digits, shown only in a band around the ring.
+  ascii: web({
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+    color: land.accent,
+    opacity: 0.5,
+    fontFamily: MONO,
+    fontSize: 13,
+    lineHeight: 20,
+    letterSpacing: 2,
+    whiteSpace: 'pre',
+    maskImage: `radial-gradient(${RING_SIZE}, transparent 0, transparent 41.7%, #000 51.4%, #000 62.5%, transparent 88.9%)`,
+  }),
+  ember: {
     position: 'absolute',
     borderRadius: 9999,
+    opacity: 0.5,
+    backgroundColor: land.accent,
+    boxShadow: `0 0 8px 2px ${fade('#FFA046', 0.5)}`,
   },
-  glowHaze: {
-    top: -260,
-    left: -240,
-    width: 760,
-    height: 620,
-    backgroundColor: fade(land.haze, 0.38),
-    filter: 'blur(140px)',
-  },
-  glowHero: {
-    // A warm glow behind the hero heading.
-    top: 150,
-    width: 900,
-    height: 600,
-    backgroundColor: fade(colors.flame3, 0.3),
-    filter: 'blur(180px)',
-  },
-  glowRight: {
-    top: 2100,
-    right: -300,
-    width: 640,
-    height: 640,
-    backgroundColor: fade(colors.flame3, 0.14),
-    filter: 'blur(150px)',
-  },
-
-  // Nav
-  nav: {
+  header: {
     width: '100%',
-    maxWidth: MAX,
+    maxWidth: 1200,
+    alignSelf: 'center',
+    paddingTop: 28,
+    paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 22,
   },
   brand: {
     flexDirection: 'row',
@@ -1009,193 +841,101 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   brandText: {
-    color: colors.textPrimary,
-    fontFamily: fonts.timeLight,
-    fontSize: 22,
+    color: land.text,
+    fontFamily: fonts.timeRegular,
+    fontSize: 19,
   },
-  navRight: {
+  nav: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 20,
+    gap: 28,
   },
-  navLinks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 22,
-  },
-  navLinkText: {
-    color: colors.textMuted,
-    fontFamily: fonts.bodyMedium,
+  navLink: {
+    color: land.link,
+    fontFamily: fonts.body,
     fontSize: 14,
   },
-  navButton: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: fade(land.accent, 0.5),
-    backgroundColor: fade(land.accent, 0.06),
-  },
-  navButtonOn: {
-    borderColor: land.accent,
-    backgroundColor: fade(land.accent, 0.14),
-  },
-  navButtonText: {
-    color: land.accentSoft,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 14,
-  },
-
-  // Hero
-  hero: web({
-    width: '100%',
-    maxWidth: WIDE,
+  heroCenter: {
+    flexGrow: 1,
     alignItems: 'center',
-    paddingTop: 'clamp(32px, 8vw, 96px)',
-    paddingBottom: 'clamp(36px, 6vw, 72px)',
-  }),
-  heroCopy: {
-    width: '100%',
-    maxWidth: 720,
-    alignItems: 'center',
-    marginBottom: 52,
-    marginTop: 42,
-  },
-  embers: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  ember: {
-    position: 'absolute',
-    bottom: '12%',
-    opacity: 0,
-    backgroundColor: land.accent,
-    boxShadow: `0 0 10px ${fade(land.accent, 0.9)}`,
-  },
-  eyebrowDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: land.accent,
-    boxShadow: `0 0 8px ${land.accent}`,
-  },
-  eyebrowPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: fade(land.accent, 0.4),
-    backgroundColor: fade(land.accent, 0.08),
-    marginBottom: 28,
-  },
-  eyebrowPillText: {
-    color: land.accentSoft,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 11,
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
-  },
-  eyebrow: {
-    color: land.accent,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 12,
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
-    textAlign: 'center',
-    marginBottom: 14,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 48,
   },
   heroTitle: web({
-    color: colors.textPrimary,
-    fontFamily: fonts.time,
-    fontSize: 'clamp(46px, 8vw, 96px)',
-    lineHeight: 'clamp(54px, 9vw, 108px)',
+    color: land.text,
+    fontFamily: fonts.timeLight,
+    fontSize: 'clamp(44px, 6vw, 80px)',
+    lineHeight: 'clamp(44px, 6vw, 80px)',
+    letterSpacing: -2,
     textAlign: 'center',
-    marginBottom: 24,
-    // The title is wider than the copy column, so it may overflow its sides.
-    width: '100vw',
-    maxWidth: 1000,
-    fontWeight: 'bold'
   }),
-  heroAccent: {
-    color: land.accent,
-  },
   heroBody: web({
-    color: colors.textMuted,
+    marginTop: 24,
+    maxWidth: 480,
+    color: land.textSoft,
     fontFamily: fonts.body,
-    fontSize: 17,
-    lineHeight: 27,
+    fontSize: 18,
+    lineHeight: 29,
     textAlign: 'center',
-    maxWidth: 520,
-    marginBottom: 28,
     textWrap: 'pretty',
   }),
-  // The two buttons share the row equally, so they line up on a phone.
-  ctaRow: {
-    width: '100%',
-    maxWidth: 440,
+  actions: {
+    marginTop: 36,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 12,
   },
-  ctaNote: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 13,
-    marginTop: 18,
-    textAlign: 'center',
+  actionsLeft: {
+    marginTop: 32,
+    justifyContent: 'flex-start',
+  },
+  actionsCentered: {
+    justifyContent: 'center',
   },
 
   // Buttons
-  button: web({
-    flexGrow: 1,
-    flexShrink: 0,
-    flexBasis: 140,
-    borderRadius: radius.pill,
-    paddingVertical: 13,
-    paddingHorizontal: 'clamp(14px, 4vw, 24px)',
+  button: {
     minHeight: 48,
+    paddingHorizontal: 26,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  }),
-  buttonInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
   },
-  buttonPrimary: web({
-    backgroundColor: land.accentSoft,
-    experimental_backgroundImage: `linear-gradient(180deg, ${land.buttonTop}, ${land.buttonBottom})`,
-    boxShadow: `0 8px 32px ${fade(colors.flame3, 0.35)}`,
-  }),
-  buttonPrimaryText: web({
-    color: colors.textInverse,
-    fontFamily: fonts.bodySemibold,
+  buttonSmall: {
+    minHeight: 44,
+    paddingHorizontal: 20,
+  },
+  buttonText: web({
+    color: land.text,
+    fontFamily: fonts.bodyMedium,
     fontSize: 15,
     whiteSpace: 'nowrap',
   }),
-  buttonGhost: {
+  buttonTextSmall: {
+    fontSize: 14,
+  },
+  primary: {
+    backgroundColor: land.text,
+  },
+  primaryOn: {
+    backgroundColor: '#FFFFFF',
+  },
+  primaryText: {
+    color: land.ink,
+  },
+  ghost: web({
+    backgroundColor: fade(land.wash, 0.06),
     borderWidth: 1,
-    borderColor: colors.glassEdgeOn,
-    backgroundColor: land.card,
-  },
-  // Hover: the main button glows brighter, the other warms its border; both rise a touch.
-  buttonPrimaryOn: {
-    boxShadow: `0 12px 40px ${fade(colors.flame3, 0.55)}`,
-  },
-  buttonGhostOn: {
-    borderColor: fade(land.accent, 0.55),
-    backgroundColor: fade(land.accent, 0.08),
-  },
-  buttonUp: {
-    transform: [{ translateY: -2 }],
+    borderColor: fade(land.line, 0.22),
+  }),
+  ghostOn: {
+    backgroundColor: fade(land.wash, 0.12),
   },
   // Every landing link eases its hover changes.
   link: web({
-    transitionProperty: 'transform, box-shadow, border-color, background-color',
+    transitionProperty: 'background-color, border-color',
     transitionDuration: '220ms',
     transitionTimingFunction: 'ease-out',
   }),
@@ -1204,268 +944,124 @@ const styles = StyleSheet.create({
     transitionDuration: '220ms',
   }),
   linkTextOn: {
-    color: land.accentSoft,
-  },
-  buttonGhostText: web({
-    color: colors.textPrimary,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 15,
-    whiteSpace: 'nowrap',
-  }),
-
-  // Floating widgets
-  widgets: {
-    position: 'absolute',
-    top: 44,
-    left: 0,
-    right: 0,
-    height: 420,
-  },
-  widget: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: fade(land.cardSolid, 0.9),
-    boxShadow: `0 18px 50px ${fade('#000000', 0.45)}`,
-  },
-  widgetTimer: {
-    top: 0,
-    left: 0,
-    paddingRight: 22,
-  },
-  widgetStreak: {
-    top: 0,
-    right: 0,
-    paddingRight: 22,
-  },
-  widgetLevel: {
-    top: 400,
-    left: 0,
-    width: 250,
-  },
-  widgetMix: {
-    top: 390,
-    right: 0,
-    width: 200,
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 6,
-  },
-  widgetTime: {
-    color: colors.textPrimary,
-    fontFamily: fonts.timeLight,
-    fontSize: 26,
-    fontVariant: ['tabular-nums'],
-  },
-  widgetCaps: {
-    color: colors.textMuted,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
-  widgetTitle: {
-    color: colors.textPrimary,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 14,
-  },
-  widgetSmall: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    fontVariant: ['tabular-nums'],
-  },
-  levelBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: land.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  levelBadgeText: {
-    color: colors.textPrimary,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 14,
-  },
-  levelBody: {
-    flex: 1,
-    gap: 2,
-  },
-  xpTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: fade('#FFFFFF', 0.1),
-    marginTop: 6,
-    overflow: 'hidden',
-  },
-  xpFill: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: land.accent,
-  },
-  wave: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    height: 32,
-    marginTop: 4,
-  },
-  waveBar: {
-    width: 3,
-    borderRadius: 2,
-    backgroundColor: land.accent,
+    color: '#FFFFFF',
   },
 
-  // Strip: a slim bar between two hairlines, no card.
-  strip: {
-    width: '100%',
-    maxWidth: MAX,
+  // Pills at the foot of the hero.
+  pills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    rowGap: 12,
-    columnGap: 24,
-    paddingVertical: 18,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 24,
+    paddingBottom: 36,
   },
-  stripItem: {
+  pill: web({
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.18),
+    backgroundColor: fade('#1A0F08', 0.62),
+    backdropFilter: 'blur(10px)',
+  }),
+  pillDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: land.accent,
   },
-  stripLabel: {
-    color: fade(colors.textPrimary, 0.85),
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
+  pillText: {
+    color: '#F3E5D6',
+    fontFamily: fonts.body,
+    fontSize: 14,
   },
-  // On a phone: a 2 by 2 grid, each label wrapping beside its icon.
-  stripCompact: {
-    justifyContent: 'flex-start',
-    columnGap: 12,
-    rowGap: 14,
-  },
-  stripItemCompact: {
-    flexBasis: '45%',
-    flexGrow: 1,
-    alignItems: 'flex-start',
-  },
-  stripIconCompact: {
-    marginTop: 2,
-  },
-  stripLabelCompact: {
-    flexShrink: 1,
-    lineHeight: 19,
-  },
-  tile: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: land.tile,
-  },
-  tileLarge: {
-    width: 40,
-    height: 40,
-    marginBottom: 18,
-  },
-
 
   // Sections
-  section: web({
+  section: {
     width: '100%',
     maxWidth: MAX,
-    paddingTop: 'clamp(56px, 11vw, 104px)',
+    paddingHorizontal: 24,
+  },
+  demo: web({
+    paddingTop: 'clamp(96px, 14vw, 160px)',
   }),
-  sectionHead: web({
+  features: web({
+    paddingTop: 'clamp(96px, 14vw, 160px)',
+    paddingBottom: 'clamp(72px, 10vw, 120px)',
+  }),
+  sectionHead: {
     alignItems: 'center',
-    marginBottom: 'clamp(24px, 5vw, 40px)',
-    gap: 12,
-  }),
+    marginBottom: 56,
+  },
+  sectionHeadStart: {
+    alignItems: 'flex-start',
+    maxWidth: 620,
+  },
   sectionTitle: web({
-    color: colors.textPrimary,
+    color: land.text,
     fontFamily: fonts.timeLight,
-    fontSize: 'clamp(30px, 4.4vw, 44px)',
-    lineHeight: 'clamp(38px, 5.4vw, 54px)',
-    textAlign: 'center',
+    fontSize: 'clamp(30px, 3.4vw, 42px)',
+    lineHeight: 'clamp(36px, 4.1vw, 50px)',
+    letterSpacing: -0.8,
     textWrap: 'balance',
   }),
-  // Gallery: a browser-style window (bezel, title bar with dots and an address pill) around the shots.
-  mac: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: fade('#FFFFFF', 0.05),
-    padding: 8,
-    boxShadow: `0 30px 80px ${fade('#000000', 0.55)}, 0 0 120px ${fade(colors.flame3, 0.1)}`,
+  center: {
+    textAlign: 'center',
   },
-  galleryGlow: web({
-    position: 'absolute',
-    left: '12%',
-    right: '12%',
-    bottom: -30,
-    height: '45%',
-    borderRadius: 9999,
-    backgroundColor: fade(colors.flame3, 0.3),
-    filter: 'blur(90px)',
-  }),
-  macBar: {
-    height: 38,
+  text: {
+    color: land.muted,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 24,
+  },
+
+  // Gallery: a browser-style window around the shots.
+  browser: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.14),
+    backgroundColor: land.windowBg,
+    boxShadow: `0 40px 120px ${fade(land.glow, 0.18)}`,
+  },
+  browserBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 14,
-    backgroundColor: land.cardSolid,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: land.cardEdge,
+    borderBottomColor: fade(land.line, 0.08),
   },
-  macDots: {
-    width: 47,
+  browserDots: {
+    width: 46,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
+    gap: 8,
+  },
+  browserDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: fade(land.line, 0.18),
   },
   address: {
     flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 24,
-    width: 280,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: fade('#FFFFFF', 0.05),
-  },
-  addressText: {
-    flexShrink: 1,
-    color: colors.textMuted,
+    overflow: 'hidden',
+    backgroundColor: fade(land.wash, 0.05),
+    color: land.faint,
     fontFamily: fonts.body,
     fontSize: 12,
   },
-  macDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-  },
   viewport: {
     overflow: 'hidden',
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    backgroundColor: land.cardSolid,
   },
   scroller: web({
     width: '100%',
@@ -1486,22 +1082,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  phone: {
-    width: 'clamp(190px, 58vw, 240px)' as unknown as number,
-    flexShrink: 0,
-    padding: 6,
-    borderRadius: 34,
-    borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: fade('#FFFFFF', 0.06),
-    boxShadow: `0 24px 70px ${fade('#000000', 0.6)}`,
-  },
-  phoneScreen: {
-    width: '100%',
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: land.cardSolid,
-  },
   arrow: web({
     position: 'absolute',
     top: '50%',
@@ -1513,7 +1093,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: fade(land.bg, 0.55),
     borderWidth: 1,
-    borderColor: colors.glassEdge,
+    borderColor: fade(land.line, 0.14),
     backdropFilter: 'blur(12px)',
     cursor: 'pointer',
   }),
@@ -1523,7 +1103,6 @@ const styles = StyleSheet.create({
   arrowRight: {
     right: 14,
   },
-  // Scene tabs under the window: one segmented pill, the shown slide lit in Amber.
   tabs: {
     alignSelf: 'center',
     flexDirection: 'row',
@@ -1532,98 +1111,61 @@ const styles = StyleSheet.create({
     marginTop: 28,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: land.card,
+    borderColor: fade(land.line, 0.14),
   },
   tab: web({
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 'clamp(12px, 3vw, 20px)',
+    paddingHorizontal: 20,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'transparent',
     cursor: 'pointer',
-    transitionProperty: 'background-color, border-color',
+    transitionProperty: 'background-color',
     transitionDuration: '250ms',
   }),
   tabOn: {
-    backgroundColor: fade(land.accent, 0.14),
-    borderColor: fade(land.accent, 0.4),
+    backgroundColor: land.text,
   },
   // The autoplay timer under the active tab's label.
   tabTimer: web({
     position: 'absolute',
-    left: 14,
-    right: 14,
-    bottom: 4,
+    left: 16,
+    right: 16,
+    bottom: 6,
     height: 2,
     borderRadius: 1,
-    backgroundColor: fade(land.accent, 0.7),
+    backgroundColor: fade(land.ink, 0.35),
     transformOrigin: 'left',
   }),
   tabText: web({
-    color: colors.textMuted,
+    color: land.link,
     fontFamily: fonts.bodyMedium,
     fontSize: 14,
     whiteSpace: 'nowrap',
   }),
   tabTextOn: {
-    color: land.accentSoft,
+    color: land.ink,
   },
-  galleryCaption: web({
+  caption: web({
     alignSelf: 'center',
-    maxWidth: 520,
-    minHeight: 44,
-    marginTop: 14,
-    color: colors.textMuted,
+    maxWidth: 440,
+    minHeight: 48,
+    marginTop: 16,
+    color: land.muted,
     fontFamily: fonts.body,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 24,
     textAlign: 'center',
     textWrap: 'balance',
   }),
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 14,
-  },
-  card: {
-    flexGrow: 1,
-    flexBasis: 280,
-    padding: 20,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: land.card,
-  },
-  cardTitle: {
-    color: colors.textPrimary,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 16,
-    marginBottom: 8,
-  },
-  cardBody: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 22,
-  },
 
-  sectionHeadStart: {
-    alignItems: 'flex-start',
-  },
-  textStart: {
-    textAlign: 'left',
-  },
-
-  // Bento grid for "What's inside"
+  // Features: the bento grid of the app's own pieces.
   bentoGrid: {
-    gap: 14,
+    gap: 16,
   },
   bentoRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
+    gap: 16,
   },
   // Each card's flexBasis is the width it wants on a wide screen. React Native's
   // flexShrink defaults to 0, so without these two a card wider than a phone
@@ -1631,16 +1173,15 @@ const styles = StyleSheet.create({
   bento: web({
     flexShrink: 1,
     minWidth: 0,
-    padding: 'clamp(16px, 4vw, 22px)',
-    borderRadius: 18,
+    padding: 'clamp(20px, 4vw, 28px)',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: land.cardEdge,
-    backgroundColor: land.card,
+    borderColor: fade(land.line, 0.1),
+    backgroundColor: fade(land.wash, 0.035),
     justifyContent: 'space-between',
-    gap: 18,
+    gap: 24,
   }),
-  // Hover on a feature card (`Reveal lift`): the border warms, a soft glow
-  // spreads, the card rises a little, and a light follows the pointer.
+  // Hover on a feature card (`Reveal lift`): the border warms and the card rises a little.
   lift: web({
     cursor: 'default',
     transitionProperty: 'transform, border-color, box-shadow',
@@ -1649,20 +1190,10 @@ const styles = StyleSheet.create({
   }),
   liftOn: {
     borderColor: fade(land.accent, 0.38),
-    boxShadow: `0 18px 48px ${fade('#000000', 0.45)}, 0 0 36px ${fade(land.accent, 0.12)}`,
+    boxShadow: `0 18px 48px ${fade('#000000', 0.45)}`,
   },
   liftUp: {
     transform: [{ translateY: -4 }],
-  },
-  spot: web({
-    ...StyleSheet.absoluteFill,
-    borderRadius: 'inherit',
-    opacity: 0,
-    transitionProperty: 'opacity',
-    transitionDuration: '300ms',
-  }),
-  spotOn: {
-    opacity: 1,
   },
   // Cards with a picture beside the text align both to the top; the others keep the picture on top and the text at the bottom.
   bentoCandle: { flexGrow: 1.7, flexBasis: 420, justifyContent: 'flex-start' },
@@ -1689,131 +1220,108 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bentoTitle: {
-    color: colors.textPrimary,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 17,
-    lineHeight: 23,
-  },
-  bentoBody: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 13.5,
-    lineHeight: 21,
+    color: land.text,
+    fontFamily: fonts.timeRegular,
+    fontSize: 18,
+    lineHeight: 24,
   },
   badge: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 11,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: fade(land.accent, 0.45),
-    backgroundColor: fade(land.accent, 0.08),
+    borderColor: fade(land.line, 0.16),
   },
   badgeText: {
-    color: land.accentSoft,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
-
-
-  // Download
-  download: web({
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    columnGap: 'clamp(24px, 6vw, 64px)',
-    rowGap: 32,
-    paddingVertical: 'clamp(36px, 7vw, 56px)',
-    paddingHorizontal: 'clamp(20px, 5vw, 56px)',
-    borderRadius: radius.sheet,
-    borderWidth: 1,
-    borderColor: fade(land.accent, 0.25),
-    backgroundColor: fade(colors.flame3, 0.05),
-    overflow: 'hidden',
-  }),
-  downloadGlow: {
-    position: 'absolute',
-    top: -140,
-    left: 0,
-    width: 560,
-    height: 300,
-    borderRadius: 280,
-    backgroundColor: fade(colors.flame3, 0.28),
-    filter: 'blur(90px)',
-  },
-  downloadCopy: {
-    flexGrow: 1,
-    flexBasis: 300,
-    maxWidth: 460,
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  downloadCopyCompact: {
-    alignItems: 'center',
-    maxWidth: '100%',
-  },
-  downloadTitle: web({
-    color: colors.textPrimary,
-    fontFamily: fonts.timeLight,
-    fontSize: 'clamp(28px, 4vw, 40px)',
-    lineHeight: 'clamp(36px, 5vw, 48px)',
-  }),
-  downloadBody: {
-    color: colors.textMuted,
+    color: '#D6C4B2',
     fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 23,
-    marginBottom: 10,
+    fontSize: 12,
   },
-  downloadTextCompact: {
-    textAlign: 'center',
+
+  // Android
+  androidSection: web({
+    width: '100%',
+    alignItems: 'center',
+    paddingTop: 'clamp(72px, 10vw, 120px)',
+    paddingBottom: 'clamp(96px, 14vw, 160px)',
+    paddingHorizontal: 24,
+    backgroundImage: `radial-gradient(ellipse at 70% 60%, ${fade('#D6782C', 0.3)} 0, transparent 55%)`,
+  }),
+  android: {
+    width: '100%',
+    maxWidth: 1000,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 64,
   },
-  ctaRowStart: {
-    justifyContent: 'flex-start',
+  androidStacked: {
+    flexDirection: 'column',
+    gap: 48,
   },
-  ctaNoteStart: {
-    textAlign: 'left',
-    marginTop: 4,
+  androidText: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 420,
+    minWidth: 0,
+  },
+  androidTextStacked: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  androidBody: {
+    marginTop: 16,
+    maxWidth: 440,
+  },
+  version: {
+    marginTop: 14,
+    color: land.faint,
+    fontFamily: MONO,
+    fontSize: 12,
+  },
+  phone: {
+    width: 'clamp(200px, 60vw, 250px)' as unknown as number,
+    flexShrink: 0,
+    padding: 10,
+    borderRadius: 40,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.18),
+    backgroundColor: land.phoneBg,
+    boxShadow: `0 40px 100px ${fade(land.glow, 0.28)}`,
+  },
+  phoneScreen: {
+    width: '100%',
+    borderRadius: 32,
+    overflow: 'hidden',
+    backgroundColor: land.heroTop,
   },
 
   // Footer
   footer: {
     width: '100%',
-    maxWidth: MAX,
+    maxWidth: 1080,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 20,
-    paddingTop: 32,
-    marginTop: 72,
+    paddingTop: 28,
+    paddingBottom: 40,
+    paddingHorizontal: 24,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: fade(land.line, 0.12),
   },
   footerCompact: {
     flexDirection: 'column',
     justifyContent: 'center',
-    gap: 24,
-    paddingTop: 28,
-  },
-  footerBrand: {
-    gap: 6,
-  },
-  footerBrandCompact: {
-    alignItems: 'center',
+    gap: 12,
+    paddingTop: 24,
+    paddingBottom: 32,
   },
   footerName: {
-    color: colors.textPrimary,
-    fontFamily: fonts.timeLight,
-    fontSize: 18,
-  },
-  footerTagline: {
-    color: colors.textMuted,
+    color: land.muted,
     fontFamily: fonts.body,
-    fontSize: 13,
+    fontSize: 14,
   },
   footerLinks: {
     flexDirection: 'row',
@@ -1823,13 +1331,5 @@ const styles = StyleSheet.create({
   },
   footerLinksCompact: {
     justifyContent: 'center',
-    columnGap: 20,
-    maxWidth: 320,
-  },
-  footerLink: {
-    color: colors.textMuted,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 14,
-    paddingVertical: 4,
   },
 });
