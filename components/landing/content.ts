@@ -32,9 +32,6 @@ export type GallerySlide = {
   ratio: number;
 };
 
-/** The address shown in the gallery window's title bar. */
-export const GALLERY_ADDRESS = "wickglow.vercel.app";
-
 export const GALLERY: readonly GallerySlide[] = [
   {
     id: "meadow",
@@ -80,9 +77,8 @@ export const STRIP_ITEMS: readonly string[] = ["Free", "No ads", "No account nee
  */
 export const BENTO = {
   candle: {
-    badge: "Candle on phones and tablets",
     title: "A Pomodoro timer with a candle",
-    body: "Focus, short break and long break. The candle burns down as the session runs, and the time stays right even while your phone sleeps.",
+    body: "Focus, short break and long break. On phones and tablets, the candle burns down as the session runs, and the time stays right even while your phone sleeps.",
     times: ["25:00", "12:30", "02:30"],
   },
   xp: {

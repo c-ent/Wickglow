@@ -15,6 +15,7 @@ const {
   doc,
   getDoc,
   getDocs,
+  increment,
   query,
   serverTimestamp,
   setDoc,
@@ -304,5 +305,68 @@ describe('the reset count', () => {
     await assertFails(setDoc(rec(alice(), 'alice', old.id), { ...old.data, epoch: 1 }));
     await assertSucceeds(setDoc(rec(alice(), 'alice', 't_1'), tombstone({ epoch: 1 })));
     await assertFails(setDoc(rec(alice(), 'alice', 't_1'), task({ epoch: 1 })));
+  });
+});
+
+describe('stats/global', () => {
+  async function seedGlobalStats(totalMinutes = 100, totalSessions = 4) {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'stats/global'), { totalMinutes, totalSessions });
+    });
+  }
+
+  it('denies read, create, and delete for both signed-in and signed-out users', async () => {
+    await assertFails(setDoc(doc(alice(), 'stats/global'), { totalMinutes: 0, totalSessions: 0 }));
+    await assertFails(setDoc(doc(guest(), 'stats/global'), { totalMinutes: 0, totalSessions: 0 }));
+
+    await seedGlobalStats();
+    await assertFails(getDoc(doc(alice(), 'stats/global')));
+    await assertFails(getDoc(doc(guest(), 'stats/global')));
+    await assertFails(deleteDoc(doc(alice(), 'stats/global')));
+    await assertFails(deleteDoc(doc(guest(), 'stats/global')));
+  });
+
+  it('allows signed-in users to increment totalSessions by 1 and totalMinutes by 1 to 180', async () => {
+    await seedGlobalStats(100, 4);
+    const ref = doc(alice(), 'stats/global');
+    await assertSucceeds(updateDoc(ref, { totalMinutes: increment(1), totalSessions: increment(1) }));
+    await assertSucceeds(updateDoc(ref, { totalMinutes: increment(25), totalSessions: increment(1) }));
+    await assertSucceeds(updateDoc(ref, { totalMinutes: increment(180), totalSessions: increment(1) }));
+  });
+
+  it('denies unauthenticated updates', async () => {
+    await seedGlobalStats();
+    await assertFails(updateDoc(doc(guest(), 'stats/global'), {
+      totalMinutes: increment(25),
+      totalSessions: increment(1),
+    }));
+  });
+
+  it('denies invalid minute deltas (0, 181, negative, or non-integer)', async () => {
+    await seedGlobalStats();
+    const ref = doc(alice(), 'stats/global');
+    await assertFails(updateDoc(ref, { totalMinutes: increment(0), totalSessions: increment(1) }));
+    await assertFails(updateDoc(ref, { totalMinutes: increment(181), totalSessions: increment(1) }));
+    await assertFails(updateDoc(ref, { totalMinutes: increment(-5), totalSessions: increment(1) }));
+    await assertFails(updateDoc(ref, { totalMinutes: increment(2.5), totalSessions: increment(1) }));
+  });
+
+  it('denies invalid session deltas (not +1)', async () => {
+    await seedGlobalStats();
+    const ref = doc(alice(), 'stats/global');
+    await assertFails(updateDoc(ref, { totalMinutes: increment(25), totalSessions: increment(0) }));
+    await assertFails(updateDoc(ref, { totalMinutes: increment(25), totalSessions: increment(2) }));
+    await assertFails(updateDoc(ref, { totalMinutes: increment(25), totalSessions: increment(-1) }));
+  });
+
+  it('denies extra or missing fields', async () => {
+    await seedGlobalStats();
+    const ref = doc(alice(), 'stats/global');
+    await assertFails(updateDoc(ref, {
+      totalMinutes: increment(25),
+      totalSessions: increment(1),
+      extra: 1,
+    }));
+    await assertFails(setDoc(ref, { totalMinutes: 125 }, { merge: true }));
   });
 });

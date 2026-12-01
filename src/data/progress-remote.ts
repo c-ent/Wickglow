@@ -3,12 +3,14 @@ import {
   doc,
   getDocFromServer,
   getDocsFromServer,
+  increment,
   onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
   type DocumentData,
   type QueryDocumentSnapshot,
@@ -205,17 +207,29 @@ export async function pushProgress(uid: string, push: SyncPush, epoch: number): 
   // Sessions are create-only. Sending one the account already holds (its write
   // landed, but no confirmed read has shown it yet) is refused as an update:
   // that is not a failure, the record is saved.
-  const createOnce = (ref: ReturnType<typeof doc>, data: DocumentData) => setDoc(ref, data).catch(async (error: unknown) => {
-    if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
-    const existing = await getDocFromServer(ref);
-    if (existing.exists() && recordEpoch(existing.data()) === epoch) return;
-    throw error;
-  });
+  const createSession = async (ref: ReturnType<typeof doc>, data: DocumentData, minutes: number) => {
+    try {
+      await setDoc(ref, data);
+    } catch (error: unknown) {
+      if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
+      const existing = await getDocFromServer(ref);
+      if (existing.exists() && recordEpoch(existing.data()) === epoch) return;
+      throw error;
+    }
+    try {
+      await updateDoc(doc(db, 'stats', 'global'), {
+        totalMinutes: increment(minutes),
+        totalSessions: increment(1),
+      });
+    } catch {
+      // Best effort: never block or break the user's own session sync.
+    }
+  };
   for (const record of push.sessions) {
     // `day`: the day it counted on where it was finished.
-    writes.push(createOnce(doc(db, path, `s_${record.id}`), {
+    writes.push(createSession(doc(db, path, `s_${record.id}`), {
       kind: 's', end: record.end, minutes: record.minutes, task: record.task, day: record.d, epoch, at,
-    }));
+    }, record.minutes));
   }
   // A live task edit older than the account's copy is refused (the rules keep
   // the latest edit). That is not a failure: the newer edit is already saved,
