@@ -8,7 +8,7 @@ v2
 
 ## Current feature
 
-None right now. The Google Play and iOS App Store releases are the feature and will come in the future; the Google Play steps below stay for then.
+None.
 
 ## Current goal
 
@@ -16,11 +16,14 @@ None set.
 
 ## Not yet completed
 
-Nothing open. Finished work is in [completed.md](completed.md).
+Landing page global focus stat (`stats/global`, Option 1 — daily static snapshot) code is in place; remaining owner steps:
+- Deploy updated Firestore rules (`npm run deploy:rules`).
+- Run the one-time seed script to populate `stats/global` from existing `users/*/records/s_*` documents.
+- Add the required GitHub secrets for the daily snapshot workflow.
 
 ## Open questions
 
-None.
+None right now.
 
 ## Google Play deployment
 
@@ -42,7 +45,12 @@ The release after v2. The steps, in order:
 
 ## Next up
 
-None right now.
+- **Landing page global focus stat (`stats/global`, Option 1 — daily static snapshot) — built, pending owner setup:**
+  - `firestore.rules` + `firestore-tests/`: `stats/global` (`totalMinutes`, `totalSessions`) bounded atomic `increment()` updates for signed-in users.
+  - Session-save sync (`src/data/`): increments `stats/global` alongside writing `users/{uid}/records/s_*`.
+  - One-time seed script + daily scheduled GitHub Action writing `components/landing/global-stats.json`.
+  - Landing page (`components/landing/landing-page.tsx`): displays `"{hours} hours of quiet focus  ·  {sessions} candles burned"` under `<HeroFlame />` once `totalSessions >= 10` or `totalMinutes >= 60`.
+  - Remaining user-side steps: deploy Firestore rules (`npm run deploy:rules`), run the one-time seed script, and add the GitHub secrets.
 
 ## Still to check
 

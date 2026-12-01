@@ -28,11 +28,11 @@ import {
   type GallerySlide,
   BENTO,
   GALLERY,
-  GALLERY_ADDRESS,
   PHONE_SHOT,
   STRIP_ITEMS,
 } from './content';
 import { CalendarNotes, CalendarPreview, CandlesPreview, HeroFlame, LevelPreview, MixerPreview, SyncPreview, TasksPreview } from './app-pieces';
+import globalStats from './global-stats.json';
 import { land } from './palette';
 import { APP_PATH, LANDING_HOME_PATH } from './returning-visitor';
 import { useIsClient, web } from './web-helpers';
@@ -46,8 +46,8 @@ const TITLE = 'Wickglow: a calm lofi Pomodoro study timer';
 const DESCRIPTION =
   'A calm lofi Pomodoro study timer with XP, streaks, tasks and ambient sounds. Free for Android and the web.';
 
-// No monospace font is bundled, so this falls back to the system one.
-const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+// System monospace for the decorative timer-digit ring.
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 /** True when this visitor allows motion. Starts false, so the server render and the first frame are still. */
 const MotionContext = createContext(false);
@@ -111,27 +111,21 @@ function Reveal({
   children,
   style,
   delay = 0,
-  lift = false,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   delay?: number;
-  /** A card: under the mouse it warms its border and lifts (motion allowed). */
-  lift?: boolean;
 }) {
   const motion = useContext(MotionContext);
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [phase, setPhase] = useState<'visible' | 'hidden' | 'shown'>('visible');
-  const [hovered, hoverProps] = useHover();
 
-  // Once the entrance has played, drop its slow transition so hover feels quick.
+  // Once the entrance has played, drop its slow transition.
   useEffect(() => {
     if (phase !== 'shown') return undefined;
     const timer = setTimeout(() => setPhase('visible'), delay + 750);
     return () => clearTimeout(timer);
   }, [delay, phase]);
-
-  const liftProps = lift ? hoverProps : {};
 
   useEffect(() => {
     const node = ref.current as unknown as HTMLElement | null;
@@ -170,20 +164,20 @@ function Reveal({
         : null;
 
   return (
-    <View
-      ref={ref}
-      {...liftProps}
-      style={[
-        style,
-        lift && styles.lift,
-        phaseStyle,
-        lift && hovered && styles.liftOn,
-        lift && hovered && motion && styles.liftUp,
-      ]}
-    >
+    <View ref={ref} style={[style, phaseStyle]}>
       {children}
     </View>
   );
+}
+
+function formatGlobalStat(totalMinutes: number, totalSessions: number): string | null {
+  if (totalSessions < 10 && totalMinutes < 60) return null;
+  const hours = Math.round(totalMinutes / 60);
+  const focusPart =
+    hours > 0
+      ? `${hours.toLocaleString('en-US')} ${hours === 1 ? 'hour' : 'hours'} of quiet focus`
+      : `${totalMinutes.toLocaleString('en-US')} minutes of quiet focus`;
+  return `${focusPart}  ·  ${totalSessions.toLocaleString('en-US')} candles burned`;
 }
 
 export function LandingPage() {
@@ -204,6 +198,7 @@ export function LandingPage() {
   const motion = !useReducedMotion();
   // Known only after hydration, so the server render (and every non-Android visitor) leads with the browser app.
   const android = isClient && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+  const globalStat = formatGlobalStat(globalStats.totalMinutes, globalStats.totalSessions);
 
   return (
     <MotionContext.Provider value={motion}>
@@ -256,6 +251,7 @@ export function LandingPage() {
 
         <View style={styles.heroCenter}>
           <HeroFlame />
+          {globalStat ? <Text style={styles.heroStat}>{globalStat}</Text> : null}
           <Text role="heading" aria-level={1} style={styles.heroTitle}>
             Get the work done.
           </Text>
@@ -277,14 +273,7 @@ export function LandingPage() {
           </View>
         </View>
 
-        <View style={styles.pills}>
-          {STRIP_ITEMS.map((label) => (
-            <View key={label} style={styles.pill}>
-              <View style={styles.pillDot} />
-              <Text style={styles.pillText}>{label}</Text>
-            </View>
-          ))}
-        </View>
+        <Text style={styles.heroMeta}>{STRIP_ITEMS.join('  ·  ')}</Text>
       </View>
 
       {/* Gallery */}
@@ -300,34 +289,31 @@ export function LandingPage() {
         <SectionHeading title="Everything a study session needs, nothing it doesn't." align="start" />
         <View style={styles.bentoGrid}>
           <View style={styles.bentoRow}>
-            <Reveal lift style={[styles.bento, styles.bentoCandle]}>
+            <Reveal style={[styles.bento, styles.bentoCandle]}>
               <View style={styles.bentoSplit}>
                 <View style={styles.bentoText}>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{BENTO.candle.badge}</Text>
-                  </View>
                   <BentoCopy title={BENTO.candle.title} body={BENTO.candle.body} />
                 </View>
                 <CandlesPreview times={BENTO.candle.times} />
               </View>
             </Reveal>
-            <Reveal lift style={[styles.bento, styles.bentoXp]} delay={90}>
+            <Reveal style={[styles.bento, styles.bentoXp]} delay={90}>
               <LevelPreview />
               <BentoCopy title={BENTO.xp.title} body={BENTO.xp.body} />
             </Reveal>
           </View>
           <View style={styles.bentoRow}>
-            <Reveal lift style={[styles.bento, styles.bentoTasks]}>
+            <Reveal style={[styles.bento, styles.bentoTasks]}>
               <TasksPreview />
               <BentoCopy title={BENTO.tasks.title} body={BENTO.tasks.body} />
             </Reveal>
-            <Reveal lift style={[styles.bento, styles.bentoSounds]} delay={90}>
+            <Reveal style={[styles.bento, styles.bentoSounds]} delay={90}>
               <MixerPreview />
               <BentoCopy title={BENTO.sounds.title} body={BENTO.sounds.body} />
             </Reveal>
           </View>
           <View style={styles.bentoRow}>
-            <Reveal lift style={[styles.bento, styles.bentoCalendar]}>
+            <Reveal style={[styles.bento, styles.bentoCalendar]}>
               <View style={styles.bentoSplit}>
                 <CalendarPreview />
                 <View style={styles.bentoText}>
@@ -336,7 +322,7 @@ export function LandingPage() {
                 </View>
               </View>
             </Reveal>
-            <Reveal lift style={[styles.bento, styles.bentoSync]} delay={90}>
+            <Reveal style={[styles.bento, styles.bentoSync]} delay={90}>
               <SyncPreview />
               <BentoCopy title={BENTO.sync.title} body={BENTO.sync.body} />
             </Reveal>
@@ -612,18 +598,6 @@ function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
     // Keyboard focus on a gallery control is the visitor taking over, so autoplay stops for good.
     <View ref={wrapRef} {...hoverProps} {...({ onFocus: () => setAuto(false) } as object)}>
       <View style={styles.browser}>
-        <View style={styles.browserBar}>
-          <View style={styles.browserDots}>
-            <View style={styles.browserDot} />
-            <View style={styles.browserDot} />
-            <View style={styles.browserDot} />
-          </View>
-          <Text numberOfLines={1} style={styles.address} aria-hidden>
-            {GALLERY_ADDRESS}
-          </Text>
-          {/* Balances the dots so the address sits in the middle. */}
-          <View style={styles.browserDots} />
-        </View>
         {/* A swipe is the visitor choosing a slide, so autoplay stops. */}
         <View style={styles.viewport} onTouchStart={takeOver} {...({ onWheel } as object)}>
           <ScrollView
@@ -862,6 +836,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 48,
   },
+  heroStat: {
+    marginTop: 4,
+    marginBottom: 14,
+    color: land.faint,
+    fontFamily: fonts.body,
+    fontVariant: ['tabular-nums'],
+    fontSize: 13,
+    letterSpacing: 0.3,
+    textAlign: 'center',
+  },
   heroTitle: web({
     color: land.text,
     fontFamily: fonts.timeLight,
@@ -947,37 +931,15 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 
-  // Pills at the foot of the hero.
-  pills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
+  // Quiet metadata line at the foot of the hero.
+  heroMeta: {
+    color: land.muted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    letterSpacing: 0.3,
+    textAlign: 'center',
     paddingHorizontal: 24,
     paddingBottom: 36,
-  },
-  pill: web({
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: fade(land.line, 0.18),
-    backgroundColor: fade('#1A0F08', 0.62),
-    backdropFilter: 'blur(10px)',
-  }),
-  pillDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: land.accent,
-  },
-  pillText: {
-    color: '#F3E5D6',
-    fontFamily: fonts.body,
-    fontSize: 14,
   },
 
   // Sections
@@ -1019,7 +981,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 
-  // Gallery: a browser-style window around the shots.
+  // Gallery: a clean framed viewport around the shots.
   browser: {
     borderRadius: 20,
     overflow: 'hidden',
@@ -1027,38 +989,6 @@ const styles = StyleSheet.create({
     borderColor: fade(land.line, 0.14),
     backgroundColor: land.windowBg,
     boxShadow: `0 40px 120px ${fade(land.glow, 0.18)}`,
-  },
-  browserBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: fade(land.line, 0.08),
-  },
-  browserDots: {
-    width: 46,
-    flexDirection: 'row',
-    gap: 8,
-  },
-  browserDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: fade(land.line, 0.18),
-  },
-  address: {
-    flexShrink: 1,
-    paddingVertical: 4,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: fade(land.wash, 0.05),
-    color: land.faint,
-    fontFamily: fonts.body,
-    fontSize: 12,
   },
   viewport: {
     overflow: 'hidden',
@@ -1181,20 +1111,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 24,
   }),
-  // Hover on a feature card (`Reveal lift`): the border warms and the card rises a little.
-  lift: web({
-    cursor: 'default',
-    transitionProperty: 'transform, border-color, box-shadow',
-    transitionDuration: '300ms',
-    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-  }),
-  liftOn: {
-    borderColor: fade(land.accent, 0.38),
-    boxShadow: `0 18px 48px ${fade('#000000', 0.45)}`,
-  },
-  liftUp: {
-    transform: [{ translateY: -4 }],
-  },
   // Cards with a picture beside the text align both to the top; the others keep the picture on top and the text at the bottom.
   bentoCandle: { flexGrow: 1.7, flexBasis: 420, justifyContent: 'flex-start' },
   bentoXp: { flexGrow: 1, flexBasis: 250 },
@@ -1224,19 +1140,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.timeRegular,
     fontSize: 18,
     lineHeight: 24,
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: fade(land.line, 0.16),
-  },
-  badgeText: {
-    color: '#D6C4B2',
-    fontFamily: fonts.body,
-    fontSize: 12,
   },
 
   // Android
@@ -1276,8 +1179,9 @@ const styles = StyleSheet.create({
   version: {
     marginTop: 14,
     color: land.faint,
-    fontFamily: MONO,
-    fontSize: 12,
+    fontFamily: fonts.body,
+    fontVariant: ['tabular-nums'],
+    fontSize: 13,
   },
   phone: {
     width: 'clamp(200px, 60vw, 250px)' as unknown as number,
