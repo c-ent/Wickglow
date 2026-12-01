@@ -54,4 +54,4 @@ The release after v2. The steps, in order:
 
 ## Still to check
 
-- Visually confirm the centered hero copy and ring alignment across desktop and mobile viewports (`npx expo export --platform web`, `npx tsc --noEmit`, `npx eslint`, and `npx jest components/landing/returning-visitor.test.ts` all pass).
+- Visually confirm the centered hero copy, enlarged mobile ring (`560px` radius below `640px`), and centered mobile footer across desktop and 425px mobile viewports (`npx expo export --platform web`, `npx tsc --noEmit`, `npx eslint`, and `npx jest components/landing/returning-visitor.test.ts` all pass).

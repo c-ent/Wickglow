@@ -239,8 +239,8 @@ export function LandingPage() {
         {/* Hero: one full-height screen with the glowing ring behind the copy. */}
         <View style={[styles.hero, compact && styles.heroCompact]}>
           <View style={styles.fx} pointerEvents="none" aria-hidden>
-            <View style={[styles.ring, motion && loop(FRAMES.ringBreathe, 6)]} />
-            <Text style={styles.ascii}>{RING_TEXT}</Text>
+            <View style={[styles.ring, compact && styles.ringCompact, motion && loop(FRAMES.ringBreathe, 6)]} />
+            <Text style={[styles.ascii, compact && styles.asciiCompact]}>{RING_TEXT}</Text>
             {EMBERS.map((ember, index) => (
               <View
                 key={index}
@@ -723,6 +723,15 @@ const EMBERS = Array.from({ length: 12 }, () => ({
 const MAX = 1160;
 // Radius of the hero ring (true circle). Its colour stops are percentages of this radius.
 const RING_SIZE = 'circle max(360px, min(680px, 52vw)) at 50% 50%';
+const RING_SIZE_COMPACT = 'circle 560px at 50% 50%';
+
+function ringGradient(size: string): string {
+  return `radial-gradient(${size}, rgba(38,22,12,0.9) 0, rgba(38,22,12,0.9) 52%, #5c2c10 59%, #d9681b 66%, #8a3c12 77%, rgba(90,44,16,0) 100%)`;
+}
+
+function asciiMask(size: string): string {
+  return `radial-gradient(${size}, transparent 0, transparent 52%, #000 61%, #000 69%, transparent 88%)`;
+}
 
 const styles = StyleSheet.create({
   page: {
@@ -870,6 +879,125 @@ const styles = StyleSheet.create({
     transform: 'scaleX(1)',
   }),
 
+  // Transparent top navigation bar floating over the hero
+  navBar: web({
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 76,
+    zIndex: 10,
+    justifyContent: 'center',
+  }),
+  navBarCompact: web({
+    height: 64,
+  }),
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  skipLink: web({
+    position: 'absolute',
+    left: 24,
+    top: -100,
+    backgroundColor: land.text,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.sm,
+    zIndex: 20,
+  }),
+  skipLinkVisible: web({
+    top: 12,
+  }),
+  skipLinkText: {
+    color: land.ink,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
+  },
+  brandMarkWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandGlow: web({
+    position: 'absolute',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundImage: `radial-gradient(circle, ${fade(land.accent, 0.28)} 0%, transparent 72%)`,
+  }),
+  brandText: {
+    color: land.text,
+    fontFamily: fonts.timeRegular,
+    fontSize: 19,
+    letterSpacing: -0.2,
+  },
+  versionBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.16),
+    backgroundColor: fade(land.wash, 0.04),
+  },
+  versionBadgeText: {
+    color: land.muted,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  navPillGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.1),
+    backgroundColor: fade(land.wash, 0.03),
+  },
+  navLink: {
+    color: land.link,
+    fontFamily: fonts.body,
+    fontSize: 14,
+  },
+  navCta: {
+    paddingHorizontal: 16,
+  },
+  textLinkHit: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  textLinkInner: {
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  linkUnderline: web({
+    height: 1,
+    width: '100%',
+    marginTop: 2,
+    backgroundColor: land.accent,
+    transform: 'scaleX(0)',
+    transformOrigin: 'left',
+    transitionProperty: 'transform',
+    transitionDuration: '160ms',
+    transitionTimingFunction: 'ease-out',
+  }),
+  linkUnderlineOn: web({
+    transform: 'scaleX(1)',
+  }),
+
   // Hero
   hero: web({
     width: '100%',
@@ -895,7 +1023,10 @@ const styles = StyleSheet.create({
   ring: web({
     ...StyleSheet.absoluteFill,
     opacity: 0.68,
-    backgroundImage: `radial-gradient(${RING_SIZE}, rgba(38,22,12,0.9) 0, rgba(38,22,12,0.9) 52%, #5c2c10 59%, #d9681b 66%, #8a3c12 77%, rgba(90,44,16,0) 100%)`,
+    backgroundImage: ringGradient(RING_SIZE),
+  }),
+  ringCompact: web({
+    backgroundImage: ringGradient(RING_SIZE_COMPACT),
   }),
   // Subtle Pomodoro intervals and ambient words, masked to the outer ring.
   ascii: web({
@@ -909,7 +1040,10 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     textAlign: 'center',
     whiteSpace: 'pre',
-    maskImage: `radial-gradient(${RING_SIZE}, transparent 0, transparent 52%, #000 61%, #000 69%, transparent 88%)`,
+    maskImage: asciiMask(RING_SIZE),
+  }),
+  asciiCompact: web({
+    maskImage: asciiMask(RING_SIZE_COMPACT),
   }),
   ember: {
     position: 'absolute',
@@ -1470,6 +1604,8 @@ const styles = StyleSheet.create({
   },
   footerCompact: {
     flexDirection: 'column',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     paddingTop: 20,
@@ -1487,6 +1623,8 @@ const styles = StyleSheet.create({
     rowGap: 8,
   },
   footerLinksCompact: {
+    width: '100%',
+    alignItems: 'center',
     justifyContent: 'center',
   },
 });
