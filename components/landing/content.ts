@@ -77,6 +77,10 @@ export const STRIP_ITEMS: readonly string[] = ["Free", "No ads", "No account nee
  */
 export const BENTO = {
   candle: {
+<<<<<<< HEAD
+=======
+    badge: "Candle on phones and tablets",
+>>>>>>> origin/main
     title: "A Pomodoro timer with a candle",
     body: "Focus, short break and long break. On phones and tablets, the candle burns down as the session runs, and the time stays right even while your phone sleeps.",
     times: ["25:00", "12:30", "02:30"],
