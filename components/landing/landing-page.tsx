@@ -239,8 +239,8 @@ export function LandingPage() {
         {/* Hero: one full-height screen with the glowing ring behind the copy. */}
         <View style={[styles.hero, compact && styles.heroCompact]}>
           <View style={styles.fx} pointerEvents="none" aria-hidden>
-            <View style={[styles.ring, motion && loop(FRAMES.ringBreathe, 6)]} />
-            <Text style={styles.ascii}>{RING_TEXT}</Text>
+            <View style={[styles.ring, compact && styles.ringCompact, motion && loop(FRAMES.ringBreathe, 6)]} />
+            <Text style={[styles.ascii, compact && styles.asciiCompact]}>{RING_TEXT}</Text>
             {EMBERS.map((ember, index) => (
               <View
                 key={index}
@@ -723,6 +723,15 @@ const EMBERS = Array.from({ length: 12 }, () => ({
 const MAX = 1160;
 // Radius of the hero ring (true circle). Its colour stops are percentages of this radius.
 const RING_SIZE = 'circle max(360px, min(680px, 52vw)) at 50% 50%';
+const RING_SIZE_COMPACT = 'circle 560px at 50% 50%';
+
+function ringGradient(size: string): string {
+  return `radial-gradient(${size}, rgba(38,22,12,0.9) 0, rgba(38,22,12,0.9) 52%, #5c2c10 59%, #d9681b 66%, #8a3c12 77%, rgba(90,44,16,0) 100%)`;
+}
+
+function asciiMask(size: string): string {
+  return `radial-gradient(${size}, transparent 0, transparent 52%, #000 61%, #000 69%, transparent 88%)`;
+}
 
 const styles = StyleSheet.create({
   page: {
@@ -895,7 +904,10 @@ const styles = StyleSheet.create({
   ring: web({
     ...StyleSheet.absoluteFill,
     opacity: 0.68,
-    backgroundImage: `radial-gradient(${RING_SIZE}, rgba(38,22,12,0.9) 0, rgba(38,22,12,0.9) 52%, #5c2c10 59%, #d9681b 66%, #8a3c12 77%, rgba(90,44,16,0) 100%)`,
+    backgroundImage: ringGradient(RING_SIZE),
+  }),
+  ringCompact: web({
+    backgroundImage: ringGradient(RING_SIZE_COMPACT),
   }),
   // Subtle Pomodoro intervals and ambient words, masked to the outer ring.
   ascii: web({
@@ -909,7 +921,10 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     textAlign: 'center',
     whiteSpace: 'pre',
-    maskImage: `radial-gradient(${RING_SIZE}, transparent 0, transparent 52%, #000 61%, #000 69%, transparent 88%)`,
+    maskImage: asciiMask(RING_SIZE),
+  }),
+  asciiCompact: web({
+    maskImage: asciiMask(RING_SIZE_COMPACT),
   }),
   ember: {
     position: 'absolute',
@@ -1470,6 +1485,8 @@ const styles = StyleSheet.create({
   },
   footerCompact: {
     flexDirection: 'column',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     paddingTop: 20,
@@ -1487,6 +1504,8 @@ const styles = StyleSheet.create({
     rowGap: 8,
   },
   footerLinksCompact: {
+    width: '100%',
+    alignItems: 'center',
     justifyContent: 'center',
   },
 });
