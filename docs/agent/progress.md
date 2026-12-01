@@ -8,11 +8,11 @@ v2
 
 ## Current feature
 
-Landing page global focus stat merge conflict cleanup.
+Landing page hero ring and copy centering.
 
 ## Current goal
 
-Resolve the PR merge-conflict markers in the landing files and re-verify.
+Center the flame-to-metadata hero stack equidistantly inside the glowing ring while keeping natural hero height (no forced `100svh`).
 
 ## Not yet completed
 
@@ -54,4 +54,4 @@ The release after v2. The steps, in order:
 
 ## Still to check
 
-- Re-run typecheck and web export after the merge-conflict cleanup.
+- Visually confirm the centered hero copy and ring alignment across desktop and mobile viewports (`npx expo export --platform web`, `npx tsc --noEmit`, `npx eslint`, and `npx jest components/landing/returning-visitor.test.ts` all pass).

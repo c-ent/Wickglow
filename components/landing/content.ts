@@ -36,7 +36,7 @@ export const GALLERY: readonly GallerySlide[] = [
   {
     id: "meadow",
     label: "Timer",
-    caption: "A big, calm timer over warm rain. Focus, short break or long break.",
+    caption: "25-minute focus sessions, short breaks, and long breaks over animated pixel-art scenes.",
     source: require("@/assets/landing/desktop.webp") as ImageSourcePropType,
     alt: "Wickglow on desktop: a 25:00 timer over a rainy pixel-art meadow, with the Scenes picker open",
     ratio: 1600 / 759,
@@ -45,7 +45,7 @@ export const GALLERY: readonly GallerySlide[] = [
     id: "tasks",
     label: "Tasks",
     caption:
-      "Break study into tasks and subtasks, then pick one to focus on under the timer.",
+      "Split assignments into subtasks, set due dates, and pin one task directly under the timer.",
     source: require("@/assets/landing/desktop-3.webp") as ImageSourcePropType,
     alt: "Wickglow on desktop with the Tasks panel open: a task split into four subtasks above a finished one",
     ratio: 1600 / 760,
@@ -54,7 +54,7 @@ export const GALLERY: readonly GallerySlide[] = [
     id: "music",
     label: "Music",
     caption:
-      "Play the built-in lofi playlist, or paste a Spotify, YouTube or Apple Music link.",
+      "Play 14 built-in lofi tracks, layer 9 ambient loops, or paste a Spotify, YouTube, or Apple Music link.",
     source: require("@/assets/landing/desktop-2.webp") as ImageSourcePropType,
     alt: "Wickglow on desktop with the Music panel open: the lofi playlist beside a pasted Spotify playlist",
     ratio: 1600 / 756,
@@ -68,38 +68,38 @@ export const PHONE_SHOT = {
   ratio: 374 / 816,
 };
 
-/** The pills under the hero. */
-export const STRIP_ITEMS: readonly string[] = ["Free", "No ads", "No account needed"];
+/** Hard facts under the hero actions. */
+export const STRIP_ITEMS: readonly string[] = ["14 lofi tracks", "9 ambient loops", "Free with no ads"];
 
 /**
- * The "What's inside" cards. Each one sits in the bento grid with a picture drawn
+ * The feature cards. Each card sits in the 2-column grid with a live preview drawn
  * by the app's own components (see `app-pieces.tsx`, with sample values).
  */
 export const BENTO = {
   candle: {
-    title: "A Pomodoro timer with a candle",
-    body: "Focus, short break and long break. On phones and tablets, the candle burns down as the session runs, and the time stays right even while your phone sleeps.",
+    title: "Burns a candle down with your timer",
+    body: "Switch between focus, short break, and long break. On phones and tablets, the candle melts as time passes and stays accurate while your screen sleeps.",
     times: ["25:00", "12:30", "02:30"],
   },
   xp: {
-    title: "XP, levels and streaks",
-    body: "Every focus minute earns XP. Keep a daily streak going and finish three small quests each day.",
+    title: "Earns 2 XP per minute and daily streaks",
+    body: "Every completed focus minute adds XP toward your next level. Keep a daily streak active and finish three daily quests.",
   },
   tasks: {
-    title: "Tasks to focus on",
-    body: "Add tasks with due dates and subtasks, then pick one to keep under the timer while you work.",
+    title: "Breaks work into subtasks under the timer",
+    body: "Add tasks with due dates and subtasks, then pin one task to stay visible beneath the countdown while you work.",
   },
   sounds: {
-    title: "Lofi and ambient sounds",
-    body: "Fourteen lofi tracks and nine ambient loops to mix, from rain to a fireplace to a café. Add your own music on Android.",
+    title: "Mixes 14 lofi tracks with 9 ambient loops",
+    body: "Layer rain, fireplace, or cafe ambience under lofi beats, or paste a streaming link on desktop. Add your own audio files on Android.",
   },
   calendar: {
-    title: "See your study time",
-    body: "A month calendar shades each day by the minutes you studied, next to your last seven days.",
+    title: "Shades each day by study minutes",
+    body: "Track your last seven days beside a month calendar that shades every day by total minutes studied.",
   },
   sync: {
-    title: "Your progress on every device",
-    body: "An optional account, with email or Google, keeps XP, streaks, tasks and history in sync. Everything works without one.",
+    title: "Syncs XP, tasks, and history across devices",
+    body: "Sign in with email or Google when you want cloud sync across Android and web, or use the app with no account.",
   },
 } as const;
 
