@@ -1,5 +1,5 @@
 import { RETURNING_VISITOR_SCRIPT } from '@/components/landing/returning-visitor';
-import { colors } from '@/src/theme/tokens';
+import { colors, fade } from '@/src/theme/tokens';
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 
@@ -31,7 +31,18 @@ export default function Root({ children }: PropsWithChildren) {
         {/* First in <head>: a returning visitor on `/` goes to /app before the landing page draws. */}
         <script dangerouslySetInnerHTML={{ __html: RETURNING_VISITOR_SCRIPT }} />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: `body { background-color: ${colors.bgBase}; }` }} />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              :root { color-scheme: dark; }
+              body { background-color: ${colors.bgBase}; }
+              ::selection { background-color: ${fade(colors.accent, 0.3)}; color: ${colors.textPrimary}; }
+              input, textarea { caret-color: ${colors.accent}; }
+              :focus-visible { outline: 2px solid ${colors.accent}; outline-offset: 2px; }
+              a { text-underline-offset: 3px; }
+            `,
+          }}
+        />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
