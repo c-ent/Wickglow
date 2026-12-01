@@ -328,21 +328,23 @@ export function LandingPage() {
               </View>
             </BentoCard>
 
-            <BentoCard span={stacked ? 1 : 5}>
+            <BentoCard span={stacked ? 1 : 5} variant="accent">
               <View style={styles.cardHeaderRow}>
-                <FlameIcon size={15} color={land.accent} />
-                <Text style={styles.cardEyebrow}>Daily progression</Text>
+                <FlameIcon size={15} color={land.ink} />
+                <Text style={[styles.cardEyebrow, styles.cardEyebrowInverted]}>Daily progression</Text>
               </View>
-              <LevelPreview />
-              <BentoCopy title={BENTO.xp.title} body={BENTO.xp.body} />
+              <View style={styles.bentoInset}>
+                <LevelPreview />
+              </View>
+              <BentoCopy title={BENTO.xp.title} body={BENTO.xp.body} inverted />
             </BentoCard>
 
-            <BentoCard span={stacked ? 1 : 6}>
+            <BentoCard span={stacked ? 1 : 6} variant="recessed">
               <TasksPreview />
               <BentoCopy title={BENTO.tasks.title} body={BENTO.tasks.body} />
             </BentoCard>
 
-            <BentoCard span={stacked ? 1 : 6}>
+            <BentoCard span={stacked ? 1 : 6} variant="warm">
               <View style={styles.cardHeaderRow}>
                 <EqualizerBars active={motion} />
                 <Text style={styles.cardEyebrow}>Audio mixer</Text>
@@ -361,7 +363,7 @@ export function LandingPage() {
               </View>
             </BentoCard>
 
-            <BentoCard span={stacked ? 1 : 5}>
+            <BentoCard span={stacked ? 1 : 5} variant="recessed">
               <View style={styles.cardHeaderRow}>
                 <View style={styles.liveDotWrap} aria-hidden>
                   {motion ? <View style={[styles.liveDotRing, styles.liveDotRingGreen, loop(FRAMES.pulseRing, 2.6)]} /> : null}
@@ -401,23 +403,8 @@ export function LandingPage() {
         </View>
       </View>
 
-      {/* Closing CTA + Footer aligned to the same container edges. */}
+      {/* Footer aligned to the same container edges. */}
       <View role="contentinfo" style={[styles.wrap, styles.closingWrap]}>
-        <View style={[styles.closingBand, stacked && styles.closingBandStacked]}>
-          <View style={styles.closingCopy}>
-            <Text role="heading" aria-level={2} style={[styles.sectionTitle, stacked && styles.center]}>
-              Start a focus session in seconds
-            </Text>
-            <Text style={[styles.text, styles.closingBody, stacked && styles.center]}>
-              Open the timer in your browser or install the Android APK.
-            </Text>
-          </View>
-          <View style={[styles.actions, styles.closingActions, compact && styles.actionsCompact]}>
-            <BrowserButton primary fullWidth={compact} />
-            <DownloadButton fullWidth={compact} />
-          </View>
-        </View>
-
         <View style={[styles.footer, compact && styles.footerCompact]}>
           <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
             <LogoMark size={18} />
@@ -462,15 +449,33 @@ function InstallStep({ number, text }: { number: string; text: string }) {
   );
 }
 
-function BentoCard({ children, span }: { children: React.ReactNode; span: number }) {
+type BentoVariant = 'default' | 'recessed' | 'warm' | 'accent';
+
+function BentoCard({
+  children,
+  span,
+  variant = 'default',
+}: {
+  children: React.ReactNode;
+  span: number;
+  variant?: BentoVariant;
+}) {
   const [hovered, hoverProps] = useHover();
+  const variantStyles: Record<BentoVariant, [ViewStyle | null, ViewStyle]> = {
+    default: [null, styles.bentoHover],
+    recessed: [styles.bentoRecessed, styles.bentoRecessedHover],
+    warm: [styles.bentoWarm, styles.bentoWarmHover],
+    accent: [styles.bentoAccent, styles.bentoAccentHover],
+  };
+  const [surfaceStyle, hoverStyle] = variantStyles[variant];
   return (
     <View
       {...hoverProps}
       style={[
         styles.bento,
+        surfaceStyle,
         span > 1 && web({ gridColumn: `span ${span}` }),
-        hovered && styles.bentoHover,
+        hovered && hoverStyle,
       ]}
     >
       {children}
@@ -686,13 +691,13 @@ function SectionHeading({ title, align = 'center' }: { title: string; align?: 'c
 }
 
 /** A card's title and short text. */
-function BentoCopy({ title, body }: { title: string; body: string }) {
+function BentoCopy({ title, body, inverted = false }: { title: string; body: string; inverted?: boolean }) {
   return (
     <View style={styles.bentoCopy}>
-      <Text role="heading" aria-level={3} style={styles.bentoTitle}>
+      <Text role="heading" aria-level={3} style={[styles.bentoTitle, inverted && styles.bentoTitleInverted]}>
         {title}
       </Text>
-      <Text style={styles.text}>{body}</Text>
+      <Text style={[styles.text, inverted && styles.bentoBodyInverted]}>{body}</Text>
     </View>
   );
 }
@@ -1413,6 +1418,41 @@ const styles = StyleSheet.create({
     borderColor: fade(land.line, 0.26),
     backgroundColor: fade(land.wash, 0.055),
   }),
+  bentoRecessed: web({
+    backgroundColor: land.windowBg,
+    borderColor: fade(land.line, 0.16),
+  }),
+  bentoRecessedHover: web({
+    transform: 'translateY(-2px)',
+    backgroundColor: land.bg,
+    borderColor: fade(land.line, 0.28),
+  }),
+  bentoWarm: web({
+    backgroundColor: land.heroTop,
+    borderColor: fade(land.line, 0.18),
+  }),
+  bentoWarmHover: web({
+    transform: 'translateY(-2px)',
+    backgroundColor: land.heroTop,
+    borderColor: fade(land.line, 0.3),
+  }),
+  bentoAccent: web({
+    backgroundColor: land.accent,
+    borderColor: fade(land.ink, 0.14),
+  }),
+  bentoAccentHover: web({
+    transform: 'translateY(-2px)',
+    backgroundColor: land.accent,
+    borderColor: fade(land.ink, 0.28),
+    boxShadow: `0 8px 24px ${fade(land.accent, 0.18)}`,
+  }),
+  bentoInset: web({
+    backgroundColor: land.windowBg,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: fade(land.ink, 0.14),
+  }),
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1423,6 +1463,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 13,
     letterSpacing: 0.2,
+  },
+  cardEyebrowInverted: {
+    color: land.ink,
   },
   eqWrap: {
     flexDirection: 'row',
@@ -1459,6 +1502,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.timeRegular,
     fontSize: 18,
     lineHeight: 24,
+  },
+  bentoTitleInverted: {
+    color: land.ink,
+  },
+  bentoBodyInverted: {
+    color: fade(land.ink, 0.82),
   },
 
   // Android
@@ -1562,34 +1611,9 @@ const styles = StyleSheet.create({
     backgroundColor: land.heroTop,
   },
 
-  // Closing CTA + Footer
+  // Footer
   closingWrap: {
-    paddingTop: 24,
-  },
-  closingBand: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 28,
-    paddingVertical: 48,
-    borderTopWidth: 1,
-    borderTopColor: fade(land.line, 0.12),
-  },
-  closingBandStacked: {
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  closingCopy: {
-    flexShrink: 1,
-    maxWidth: 520,
-    gap: 10,
-  },
-  closingBody: {
-    maxWidth: 440,
-  },
-  closingActions: {
-    marginTop: 0,
+    paddingTop: 12,
   },
   footer: {
     flexDirection: 'row',
@@ -1597,8 +1621,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 20,
-    paddingTop: 20,
-    paddingBottom: 36,
+    paddingTop: 24,
+    paddingBottom: 40,
     borderTopWidth: 1,
     borderTopColor: fade(land.line, 0.12),
   },
