@@ -8,18 +8,15 @@ v2
 
 ## Current feature
 
-Landing page hero ring and copy centering.
+None (v2 roadmap items complete; preparing for Google Play release).
 
 ## Current goal
 
-Center the flame-to-metadata hero stack equidistantly inside the glowing ring while keeping natural hero height (no forced `100svh`).
+Complete the Google Play deployment steps below.
 
 ## Not yet completed
 
-Landing page global focus stat (`stats/global`, Option 1 — daily static snapshot) code is in place; remaining owner steps:
-- Deploy updated Firestore rules (`npm run deploy:rules`).
-- Run the one-time seed script to populate `stats/global` from existing `users/*/records/s_*` documents.
-- Add the required GitHub secrets for the daily snapshot workflow.
+None right now.
 
 ## Open questions
 
@@ -45,13 +42,8 @@ The release after v2. The steps, in order:
 
 ## Next up
 
-- **Landing page global focus stat (`stats/global`, Option 1 — daily static snapshot) — built, pending owner setup:**
-  - `firestore.rules` + `firestore-tests/`: `stats/global` (`totalMinutes`, `totalSessions`) bounded atomic `increment()` updates for signed-in users.
-  - Session-save sync (`src/data/`): increments `stats/global` alongside writing `users/{uid}/records/s_*`.
-  - One-time seed script + daily scheduled GitHub Action writing `components/landing/global-stats.json`.
-  - Landing page (`components/landing/landing-page.tsx`): displays `"{hours} hours of quiet focus  ·  {sessions} candles burned"` under `<HeroFlame />` once `totalSessions >= 10` or `totalMinutes >= 60`.
-  - Remaining user-side steps: deploy Firestore rules (`npm run deploy:rules`), run the one-time seed script, and add the GitHub secrets.
+- **Google Play deployment** (steps 1–13 above).
 
 ## Still to check
 
-- Visually confirm the bento card surface variants (`default`, `accent` amber XP card with dark inset preview, `dotted` tasks & sync cards, `warm` audio mixer card) alongside the centered hero copy, enlarged mobile ring (`560px` radius below `640px`), and centered mobile footer across desktop and 425px mobile viewports (`npx expo export --platform web`, `npx tsc --noEmit`, `npx eslint`, and `npx jest components/landing/returning-visitor.test.ts` all pass).
+None right now.
