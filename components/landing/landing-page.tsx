@@ -1,25 +1,21 @@
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold } from '@expo-google-fonts/figtree';
 import { Outfit_200ExtraLight, Outfit_300Light, Outfit_400Regular, Outfit_500Medium } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { ChevronIcon, ChevronLeftIcon } from '@/components/wickglow/shared/icons';
 import { useReducedMotion } from '@/components/wickglow/hooks/use-reduced-motion';
+import { ChevronIcon, DownloadIcon, FlameIcon } from '@/components/wickglow/shared/icons';
 import { LogoMark } from '@/components/wickglow/shared/logo';
 import { fade, fonts, radius } from '@/src/theme/tokens';
 import {
@@ -42,26 +38,47 @@ import { useIsClient, web } from './web-helpers';
 // max widths and CSS clamp(), not the window size, so the server render and
 // the browser render match.
 
-const TITLE = 'Wickglow: a calm lofi Pomodoro study timer';
+const TITLE = 'Wickglow: lofi Pomodoro study timer for Android and web';
 const DESCRIPTION =
-  'A calm lofi Pomodoro study timer with XP, streaks, tasks and ambient sounds. Free for Android and the web.';
+  'A Pomodoro study timer with 14 lofi tracks, 9 ambient sound loops, tasks, XP, and streaks. Free for Android and the web.';
 
 // System monospace for the decorative timer-digit ring.
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
-/** True when this visitor allows motion. Starts false, so the server render and the first frame are still. */
-const MotionContext = createContext(false);
-
 // react-native-web turns `animationKeyframes` into a CSS animation only in
-// StyleSheet.create; in an inline style it is dropped and nothing moves. So
-// the keyframes are registered here, and `loop` adds only the timing inline.
-// Transforms are CSS strings: react-native-web drops the array form inside keyframes.
+// StyleSheet.create; in an inline style it is dropped and nothing moves.
 const FRAMES = StyleSheet.create({
-  float: web({
+  heroEnter: web({
     animationKeyframes: {
-      '0%': { transform: 'translateY(0px)' },
-      '50%': { transform: 'translateY(-8px)' },
-      '100%': { transform: 'translateY(0px)' },
+      '0%': { opacity: 0.01, transform: 'translateY(14px)' },
+      '100%': { opacity: 1, transform: 'translateY(0px)' },
+    },
+  }),
+  fadeSwap: web({
+    animationKeyframes: {
+      '0%': { opacity: 0.35, transform: 'scale(0.992)' },
+      '100%': { opacity: 1, transform: 'scale(1)' },
+    },
+  }),
+  ringBreathe: web({
+    animationKeyframes: {
+      '0%': { opacity: 0.62, transform: 'scale(0.985)' },
+      '50%': { opacity: 0.78, transform: 'scale(1.02)' },
+      '100%': { opacity: 0.62, transform: 'scale(0.985)' },
+    },
+  }),
+  pulseRing: web({
+    animationKeyframes: {
+      '0%': { opacity: 0.75, transform: 'scale(1)' },
+      '70%': { opacity: 0, transform: 'scale(2.4)' },
+      '100%': { opacity: 0, transform: 'scale(2.4)' },
+    },
+  }),
+  eqBar: web({
+    animationKeyframes: {
+      '0%': { transform: 'scaleY(0.35)' },
+      '50%': { transform: 'scaleY(1)' },
+      '100%': { transform: 'scaleY(0.4)' },
     },
   }),
   // A hero ember drifting up and back, brightening on the way.
@@ -72,19 +89,33 @@ const FRAMES = StyleSheet.create({
       '100%': { transform: 'translate(0px, 0px)', opacity: 0.25 },
     },
   }),
-  // The gallery's timer bar, filling once from the left.
-  fill: web({ animationKeyframes: { '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'scaleX(1)' } } }),
 });
 type Frames = (typeof FRAMES)[keyof typeof FRAMES];
 
 function loop(frames: Frames, seconds: number, delaySeconds = 0, timing = 'ease-in-out') {
-  return [frames, web({
-    animationDuration: `${seconds}s`,
-    animationDelay: `${delaySeconds}s`,
-    animationIterationCount: 'infinite',
-    animationTimingFunction: timing,
-    animationFillMode: 'both',
-  })];
+  return [
+    frames,
+    web({
+      animationDuration: `${seconds}s`,
+      animationDelay: `${delaySeconds}s`,
+      animationIterationCount: 'infinite',
+      animationTimingFunction: timing,
+      animationFillMode: 'both',
+    }),
+  ];
+}
+
+function enter(active: boolean, delayMs: number, durationMs = 520) {
+  if (!active) return null;
+  return [
+    FRAMES.heroEnter,
+    web({
+      animationDuration: `${durationMs}ms`,
+      animationDelay: `${delayMs}ms`,
+      animationTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      animationFillMode: 'both',
+    }),
+  ];
 }
 
 /**
@@ -102,82 +133,23 @@ function useHover() {
   return [hovered, props] as const;
 }
 
-/**
- * A View that fades in and rises when it scrolls into view. Anything already on
- * screen at load stays put, and with no JavaScript, reduced motion or no
- * IntersectionObserver the content simply shows, so nothing is ever hidden for good.
- */
-function Reveal({
-  children,
-  style,
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  delay?: number;
-}) {
-  const motion = useContext(MotionContext);
-  const ref = useRef<React.ComponentRef<typeof View>>(null);
-  const [phase, setPhase] = useState<'visible' | 'hidden' | 'shown'>('visible');
-
-  // Once the entrance has played, drop its slow transition.
-  useEffect(() => {
-    if (phase !== 'shown') return undefined;
-    const timer = setTimeout(() => setPhase('visible'), delay + 750);
-    return () => clearTimeout(timer);
-  }, [delay, phase]);
-
-  useEffect(() => {
-    const node = ref.current as unknown as HTMLElement | null;
-    if (!motion || Platform.OS !== 'web' || !node || typeof IntersectionObserver === 'undefined') {
-      setPhase('visible');
-      return;
-    }
-    // On screen, or already scrolled past, when the page loads: leave it be.
-    if (node.getBoundingClientRect().top < window.innerHeight) return;
-    setPhase('hidden');
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setPhase('shown');
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [motion]);
-
-  const phaseStyle =
-    phase === 'hidden'
-      ? web({ opacity: 0, transform: [{ translateY: 28 }] })
-      : phase === 'shown'
-        ? web({
-            opacity: 1,
-            transform: [{ translateY: 0 }],
-            transitionProperty: 'opacity, transform',
-            transitionDuration: '700ms',
-            transitionDelay: `${delay}ms`,
-            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          })
-        : null;
-
-  return (
-    <View ref={ref} style={[style, phaseStyle]}>
-      {children}
-    </View>
-  );
-}
-
-function formatGlobalStat(totalMinutes: number, totalSessions: number): string | null {
+function splitGlobalStat(totalMinutes: number, totalSessions: number): { hoursValue: string; hoursLabel: string; sessionsValue: string; sessionsLabel: string } | null {
   if (totalSessions < 10 && totalMinutes < 60) return null;
   const hours = Math.round(totalMinutes / 60);
-  const focusPart =
-    hours > 0
-      ? `${hours.toLocaleString('en-US')} ${hours === 1 ? 'hour' : 'hours'} of quiet focus`
-      : `${totalMinutes.toLocaleString('en-US')} minutes of quiet focus`;
-  return `${focusPart}  ·  ${totalSessions.toLocaleString('en-US')} candles burned`;
+  if (hours > 0) {
+    return {
+      hoursValue: hours.toLocaleString('en-US'),
+      hoursLabel: hours === 1 ? 'hour of focus' : 'hours of focus',
+      sessionsValue: totalSessions.toLocaleString('en-US'),
+      sessionsLabel: 'candles burned',
+    };
+  }
+  return {
+    hoursValue: totalMinutes.toLocaleString('en-US'),
+    hoursLabel: 'minutes of focus',
+    sessionsValue: totalSessions.toLocaleString('en-US'),
+    sessionsLabel: 'candles burned',
+  };
 }
 
 export function LandingPage() {
@@ -196,12 +168,12 @@ export function LandingPage() {
   const compact = isClient && width < 640;
   const stacked = isClient && width < 860;
   const motion = !useReducedMotion();
+  const animateHero = isClient && motion;
   // Known only after hydration, so the server render (and every non-Android visitor) leads with the browser app.
   const android = isClient && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
-  const globalStat = formatGlobalStat(globalStats.totalMinutes, globalStats.totalSessions);
+  const stat = splitGlobalStat(globalStats.totalMinutes, globalStats.totalSessions);
 
   return (
-    <MotionContext.Provider value={motion}>
     <ScrollView
       style={[styles.page, motion && web({ scrollBehavior: 'smooth' })]}
       contentContainerStyle={styles.pageContent}
@@ -209,111 +181,177 @@ export function LandingPage() {
       {/* React 19 lifts these into <head>, in the static export and in the browser. */}
       <title>{TITLE}</title>
       <meta name="description" content={DESCRIPTION} />
+      <meta name="theme-color" content={land.bg} />
+      <meta name="page-type" content="software" />
+      <meta name="site-kind" content="software" />
       <meta property="og:title" content={TITLE} />
       <meta property="og:description" content={DESCRIPTION} />
       <meta property="og:type" content="website" />
 
-      {/* Hero: a full-height screen with the glowing ring behind the copy. */}
-      <View style={styles.hero}>
-        <View style={styles.fx} pointerEvents="none" aria-hidden>
-          <View style={styles.ring} />
-          <Text style={styles.ascii}>{ASCII}</Text>
-          {EMBERS.map((ember, index) => (
-            <View
-              key={index}
-              style={[
-                styles.ember,
-                { left: ember.left, top: ember.top, width: ember.size, height: ember.size },
-                motion && loop(FRAMES.drift, ember.seconds, ember.delay),
-              ]}
-            />
-          ))}
-        </View>
+      {/* Elevated frosted top navigation bar aligned to the page container edges. */}
+      <View role="banner" style={[styles.navBar, compact && styles.navBarCompact]}>
+        <View style={[styles.wrap, styles.headerRow]}>
+          <Anchor href="#main-content" style={styles.skipLink} hoverStyle={styles.skipLinkVisible}>
+            <Text style={styles.skipLinkText}>Skip to content</Text>
+          </Anchor>
 
-        <View style={styles.header}>
           {/* `/?home`, so a returning visitor is not sent on to the app. */}
           <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
-            <LogoMark size={22} />
+            <View style={styles.brandMarkWrap}>
+              <View style={styles.brandGlow} pointerEvents="none" />
+              <LogoMark size={22} />
+            </View>
             <Text style={styles.brandText}>Wickglow</Text>
+            {!compact ? (
+              <View style={styles.versionBadge}>
+                <Text style={styles.versionBadgeText}>v{APP_VERSION}</Text>
+              </View>
+            ) : null}
           </Anchor>
+
           <View style={styles.nav}>
-            {compact ? null : (
-              <>
-                <TextLink href="#features" style={styles.navLink} label="Features" />
-                <TextLink href="#android" style={styles.navLink} label="Android" />
-              </>
-            )}
-            <Anchor href={APP_PATH} style={[styles.button, styles.buttonSmall, styles.ghost]} hoverStyle={styles.ghostOn}>
-              <Text style={[styles.buttonText, styles.buttonTextSmall]}>Open the app</Text>
+            {!compact ? (
+              <View style={styles.navPillGroup}>
+                <TextLink href="#preview" style={styles.navLink} label="Preview" underline />
+                <TextLink href="#features" style={styles.navLink} label="Features" underline />
+                <TextLink href="#android" style={styles.navLink} label="Android" underline />
+              </View>
+            ) : null}
+            <Anchor
+              href={APP_PATH}
+              style={[styles.button, styles.buttonSmall, styles.primary, styles.navCta]}
+              hoverStyle={styles.primaryOn}
+            >
+              {(hovered) => (
+                <View style={styles.buttonInner}>
+                  <Text style={[styles.buttonText, styles.buttonTextSmall, styles.primaryText]}>Open in browser</Text>
+                  <View style={[styles.arrowShift, hovered && styles.arrowShiftOn]}>
+                    <ChevronIcon size={13} color={land.ink} />
+                  </View>
+                </View>
+              )}
             </Anchor>
           </View>
         </View>
+      </View>
 
-        <View style={styles.heroCenter}>
-          <HeroFlame />
-          {globalStat ? <Text style={styles.heroStat}>{globalStat}</Text> : null}
-          <Text role="heading" aria-level={1} style={styles.heroTitle}>
-            Get the work done.
-          </Text>
-          <Text style={styles.heroBody}>
-            A calm focus timer with lofi music, rain sounds and a candle that burns while you work.
-          </Text>
-          <View style={styles.actions}>
-            {android ? (
-              <>
-                <DownloadButton primary />
-                <BrowserButton />
-              </>
-            ) : (
-              <>
-                <BrowserButton primary />
-                <DownloadButton />
-              </>
-            )}
+      <View id="main-content" role="main" style={styles.main}>
+        {/* Hero: one full-height screen with the glowing ring behind the copy. */}
+        <View style={[styles.hero, compact && styles.heroCompact]}>
+          <View style={styles.fx} pointerEvents="none" aria-hidden>
+            <View style={[styles.ring, motion && loop(FRAMES.ringBreathe, 6)]} />
+            <Text style={styles.ascii}>{RING_TEXT}</Text>
+            {EMBERS.map((ember, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.ember,
+                  { left: ember.left, top: ember.top, width: ember.size, height: ember.size },
+                  motion && loop(FRAMES.drift, ember.seconds, ember.delay),
+                ]}
+              />
+            ))}
+          </View>
+
+          <View style={[styles.wrap, styles.heroCenter]}>
+            <View style={[styles.flameWrap, compact && styles.flameWrapCompact, enter(animateHero, 0, 480)]}>
+              <HeroFlame />
+            </View>
+
+            {stat ? (
+              <View style={[styles.statPill, enter(animateHero, 60, 480)]}>
+                <View style={styles.liveDotWrap} aria-hidden>
+                  {motion ? <View style={[styles.liveDotRing, loop(FRAMES.pulseRing, 2.4)]} /> : null}
+                  <View style={styles.liveDotCore} />
+                </View>
+                <Text style={styles.statPillText}>
+                  <Text style={styles.statValue}>{stat.hoursValue}</Text> {stat.hoursLabel}
+                  <Text style={styles.statSep}>  ·  </Text>
+                  <Text style={styles.statValue}>{stat.sessionsValue}</Text> {stat.sessionsLabel}
+                </Text>
+              </View>
+            ) : null}
+
+            <Text role="heading" aria-level={1} style={[styles.heroTitle, enter(animateHero, 110, 560)]}>
+              Lofi Pomodoro study timer for Android and web
+            </Text>
+
+            <Text style={[styles.heroBody, enter(animateHero, 180, 520)]}>
+              Run 25-minute focus sessions beside a burning candle, 14 lofi tracks, and 9 ambient sound loops. Works in your browser with no account.
+            </Text>
+
+            <View style={[styles.actions, compact && styles.actionsCompact, enter(animateHero, 240, 520)]}>
+              {android ? (
+                <>
+                  <DownloadButton primary fullWidth={compact} />
+                  <BrowserButton fullWidth={compact} />
+                </>
+              ) : (
+                <>
+                  <BrowserButton primary fullWidth={compact} />
+                  <DownloadButton fullWidth={compact} />
+                </>
+              )}
+            </View>
+
+            <View style={[styles.heroMetaWrap, enter(animateHero, 310, 500)]}>
+              <Text style={styles.heroMeta}>{STRIP_ITEMS.join('  ·  ')}</Text>
+            </View>
           </View>
         </View>
 
-        <Text style={styles.heroMeta}>{STRIP_ITEMS.join('  ·  ')}</Text>
-      </View>
+        {/* Product preview: click-only mode switcher inside a framed desktop window. */}
+        <View id="preview" style={[styles.wrap, styles.section, styles.previewSection]}>
+          <SectionHeading title="Switch between timer, tasks, and music" align="start" />
+          <ProductPreview slides={GALLERY} stacked={stacked} motion={isClient && motion} />
+        </View>
 
-      {/* Gallery */}
-      <View style={[styles.section, styles.demo]}>
-        <SectionHeading title="Press start and stay on task" />
-        <Reveal>
-          <Gallery slides={GALLERY} />
-        </Reveal>
-      </View>
-
-      {/* What's inside */}
-      <View id="features" style={[styles.section, styles.features]}>
-        <SectionHeading title="Everything a study session needs, nothing it doesn't." align="start" />
-        <View style={styles.bentoGrid}>
-          <View style={styles.bentoRow}>
-            <Reveal style={[styles.bento, styles.bentoCandle]}>
+        {/* Features: asymmetric 12-column bento grid aligned to the exact container edges. */}
+        <View id="features" style={[styles.wrap, styles.section, styles.featuresSection]}>
+          <SectionHeading title="Built for focus sessions, tasks, and streaks" align="start" />
+          <View
+            style={[
+              styles.bentoGrid,
+              web({
+                display: 'grid',
+                gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'repeat(12, minmax(0, 1fr))',
+                gap: 20,
+              }),
+            ]}
+          >
+            <BentoCard span={stacked ? 1 : 7}>
               <View style={styles.bentoSplit}>
                 <View style={styles.bentoText}>
                   <BentoCopy title={BENTO.candle.title} body={BENTO.candle.body} />
                 </View>
                 <CandlesPreview times={BENTO.candle.times} />
               </View>
-            </Reveal>
-            <Reveal style={[styles.bento, styles.bentoXp]} delay={90}>
+            </BentoCard>
+
+            <BentoCard span={stacked ? 1 : 5}>
+              <View style={styles.cardHeaderRow}>
+                <FlameIcon size={15} color={land.accent} />
+                <Text style={styles.cardEyebrow}>Daily progression</Text>
+              </View>
               <LevelPreview />
               <BentoCopy title={BENTO.xp.title} body={BENTO.xp.body} />
-            </Reveal>
-          </View>
-          <View style={styles.bentoRow}>
-            <Reveal style={[styles.bento, styles.bentoTasks]}>
+            </BentoCard>
+
+            <BentoCard span={stacked ? 1 : 6}>
               <TasksPreview />
               <BentoCopy title={BENTO.tasks.title} body={BENTO.tasks.body} />
-            </Reveal>
-            <Reveal style={[styles.bento, styles.bentoSounds]} delay={90}>
+            </BentoCard>
+
+            <BentoCard span={stacked ? 1 : 6}>
+              <View style={styles.cardHeaderRow}>
+                <EqualizerBars active={motion} />
+                <Text style={styles.cardEyebrow}>Audio mixer</Text>
+              </View>
               <MixerPreview />
               <BentoCopy title={BENTO.sounds.title} body={BENTO.sounds.body} />
-            </Reveal>
-          </View>
-          <View style={styles.bentoRow}>
-            <Reveal style={[styles.bento, styles.bentoCalendar]}>
+            </BentoCard>
+
+            <BentoCard span={stacked ? 1 : 7}>
               <View style={styles.bentoSplit}>
                 <CalendarPreview />
                 <View style={styles.bentoText}>
@@ -321,66 +359,189 @@ export function LandingPage() {
                   <CalendarNotes />
                 </View>
               </View>
-            </Reveal>
-            <Reveal style={[styles.bento, styles.bentoSync]} delay={90}>
+            </BentoCard>
+
+            <BentoCard span={stacked ? 1 : 5}>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.liveDotWrap} aria-hidden>
+                  {motion ? <View style={[styles.liveDotRing, styles.liveDotRingGreen, loop(FRAMES.pulseRing, 2.6)]} /> : null}
+                  <View style={[styles.liveDotCore, styles.liveDotCoreGreen]} />
+                </View>
+                <Text style={styles.cardEyebrow}>Optional cloud sync</Text>
+              </View>
               <SyncPreview />
               <BentoCopy title={BENTO.sync.title} body={BENTO.sync.body} />
-            </Reveal>
+            </BentoCard>
+          </View>
+        </View>
+
+        {/* Android */}
+        <View id="android" style={styles.androidSection}>
+          <View style={[styles.wrap, styles.android, stacked && styles.androidStacked]}>
+            <View style={stacked ? styles.androidTextStacked : styles.androidText}>
+              <Text role="heading" aria-level={2} style={[styles.sectionTitle, stacked && styles.center]}>
+                Install Wickglow on Android
+              </Text>
+              <Text style={[styles.text, styles.androidBody, stacked && styles.center]}>
+                Not on Google Play yet. Download the APK and allow browser installs the first time.
+              </Text>
+              <View style={[styles.installSteps, stacked && styles.installStepsCentered]}>
+                <InstallStep number="1" text="Download APK" />
+                <InstallStep number="2" text="Allow browser installs" />
+                <InstallStep number="3" text="Open Wickglow" />
+              </View>
+              <View style={[styles.actions, styles.actionsLeft, stacked && styles.actionsCentered, compact && styles.actionsCompact]}>
+                <DownloadButton primary fullWidth={compact} icon />
+                <BrowserButton fullWidth={compact} />
+              </View>
+              <Text style={[styles.version, stacked && styles.center]}>v{APP_VERSION} · APK on Google Drive</Text>
+            </View>
+            <PhoneShot />
           </View>
         </View>
       </View>
 
-      {/* Android */}
-      <View id="android" style={styles.androidSection}>
-        <Reveal style={[styles.android, stacked && styles.androidStacked]}>
-          <View style={stacked ? styles.androidTextStacked : styles.androidText}>
+      {/* Closing CTA + Footer aligned to the same container edges. */}
+      <View role="contentinfo" style={[styles.wrap, styles.closingWrap]}>
+        <View style={[styles.closingBand, stacked && styles.closingBandStacked]}>
+          <View style={styles.closingCopy}>
             <Text role="heading" aria-level={2} style={[styles.sectionTitle, stacked && styles.center]}>
-              Get Wickglow for Android
+              Start a focus session in seconds
             </Text>
-            <Text style={[styles.text, styles.androidBody, stacked && styles.center]}>
-              Not on Google Play yet. Download the APK and allow installs from your browser the first time.
+            <Text style={[styles.text, styles.closingBody, stacked && styles.center]}>
+              Open the timer in your browser or install the Android APK.
             </Text>
-            <View style={[styles.actions, styles.actionsLeft, stacked && styles.actionsCentered]}>
-              <DownloadButton primary />
-              <BrowserButton />
-            </View>
-            <Text style={[styles.version, stacked && styles.center]}>v{APP_VERSION} · APK file on Google Drive</Text>
           </View>
-          <PhoneShot />
-        </Reveal>
-      </View>
+          <View style={[styles.actions, styles.closingActions, compact && styles.actionsCompact]}>
+            <BrowserButton primary fullWidth={compact} />
+            <DownloadButton fullWidth={compact} />
+          </View>
+        </View>
 
-      {/* No Reveal: at the very bottom the footer can never scroll far enough in to trigger it. */}
-      <View role="contentinfo" style={[styles.footer, compact && styles.footerCompact]}>
-        <Text style={styles.footerName}>Wickglow</Text>
-        <View style={[styles.footerLinks, compact && styles.footerLinksCompact]}>
-          <TextLink href="/privacy" style={styles.navLink} label="Privacy" />
+        <View style={[styles.footer, compact && styles.footerCompact]}>
+          <Anchor href={LANDING_HOME_PATH} style={styles.brand}>
+            <LogoMark size={18} />
+            <Text style={styles.footerName}>Wickglow</Text>
+          </Anchor>
+          <View style={[styles.footerLinks, compact && styles.footerLinksCompact]}>
+            <TextLink href="#preview" style={styles.navLink} label="Preview" underline />
+            <TextLink href="#features" style={styles.navLink} label="Features" underline />
+            <TextLink href="#android" style={styles.navLink} label="Android" underline />
+            <TextLink href="/privacy" style={styles.navLink} label="Privacy" underline />
+          </View>
         </View>
       </View>
     </ScrollView>
-    </MotionContext.Provider>
   );
 }
 
-function ActionButton({ href, external, primary, label }: { href: string; external?: boolean; primary?: boolean; label: string }) {
+function EqualizerBars({ active }: { active: boolean }) {
+  return (
+    <View style={styles.eqWrap} aria-hidden>
+      {[0, 0.18, 0.34].map((delay, idx) => (
+        <View
+          key={idx}
+          style={[
+            styles.eqBar,
+            active && loop(FRAMES.eqBar, 0.75, delay, 'ease-in-out'),
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+function InstallStep({ number, text }: { number: string; text: string }) {
+  return (
+    <View style={styles.installStep}>
+      <View style={styles.installStepNum}>
+        <Text style={styles.installStepNumText}>{number}</Text>
+      </View>
+      <Text style={styles.installStepText}>{text}</Text>
+    </View>
+  );
+}
+
+function BentoCard({ children, span }: { children: React.ReactNode; span: number }) {
+  const [hovered, hoverProps] = useHover();
+  return (
+    <View
+      {...hoverProps}
+      style={[
+        styles.bento,
+        span > 1 && web({ gridColumn: `span ${span}` }),
+        hovered && styles.bentoHover,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+function ActionButton({
+  href,
+  external,
+  primary,
+  fullWidth,
+  label,
+  showArrow,
+  showDownload,
+}: {
+  href: string;
+  external?: boolean;
+  primary?: boolean;
+  fullWidth?: boolean;
+  label: string;
+  showArrow?: boolean;
+  showDownload?: boolean;
+}) {
   return (
     <Anchor
       href={href}
       external={external}
-      style={[styles.button, primary ? styles.primary : styles.ghost]}
+      style={[styles.button, primary ? styles.primary : styles.ghost, fullWidth && styles.buttonFull]}
       hoverStyle={primary ? styles.primaryOn : styles.ghostOn}
     >
-      <Text style={[styles.buttonText, primary && styles.primaryText]}>{label}</Text>
+      {(hovered) => (
+        <View style={styles.buttonInner}>
+          {showDownload ? (
+            <DownloadIcon size={15} color={primary ? land.ink : land.text} />
+          ) : null}
+          <Text style={[styles.buttonText, primary && styles.primaryText]}>{label}</Text>
+          {showArrow ? (
+            <View style={[styles.arrowShift, hovered && styles.arrowShiftOn]}>
+              <ChevronIcon size={14} color={primary ? land.ink : land.text} />
+            </View>
+          ) : null}
+        </View>
+      )}
     </Anchor>
   );
 }
 
-function DownloadButton({ primary }: { primary?: boolean }) {
-  return <ActionButton href={APK_URL} external primary={primary} label="Download for Android" />;
+function DownloadButton({ primary, fullWidth, icon }: { primary?: boolean; fullWidth?: boolean; icon?: boolean }) {
+  return (
+    <ActionButton
+      href={APK_URL}
+      external
+      primary={primary}
+      fullWidth={fullWidth}
+      showDownload={icon}
+      label="Download for Android"
+    />
+  );
 }
 
-function BrowserButton({ primary }: { primary?: boolean }) {
-  return <ActionButton href={APP_PATH} primary={primary} label="Open in browser" />;
+function BrowserButton({ primary, fullWidth }: { primary?: boolean; fullWidth?: boolean }) {
+  return (
+    <ActionButton
+      href={APP_PATH}
+      primary={primary}
+      fullWidth={fullWidth}
+      showArrow
+      label="Open in browser"
+    />
+  );
 }
 
 /**
@@ -399,9 +560,7 @@ function Anchor({
   href: string;
   external?: boolean;
   style?: StyleProp<ViewStyle>;
-  /** Added while the mouse is over the link. */
   hoverStyle?: StyleProp<ViewStyle>;
-  /** Content, or a function of whether the mouse is over the link (to recolor text). */
   children: React.ReactNode | ((hovered: boolean) => React.ReactNode);
 }) {
   const [hovered, hoverProps] = useHover();
@@ -417,281 +576,97 @@ function Anchor({
   );
 }
 
-/** A text link that brightens under the mouse. */
-function TextLink({ href, external, style, label }: { href: string; external?: boolean; style: StyleProp<TextStyle>; label: string }) {
+/** A text link that brightens under the mouse and optionally draws a 1px underline. */
+function TextLink({
+  href,
+  external,
+  style,
+  label,
+  underline = false,
+}: {
+  href: string;
+  external?: boolean;
+  style: StyleProp<TextStyle>;
+  label: string;
+  underline?: boolean;
+}) {
   return (
-    <Anchor href={href} external={external}>
-      {(hovered) => <Text style={[style, styles.linkText, hovered && styles.linkTextOn]}>{label}</Text>}
+    <Anchor href={href} external={external} style={styles.textLinkHit}>
+      {(hovered) => (
+        <View style={styles.textLinkInner}>
+          <Text style={[style, styles.linkText, hovered && styles.linkTextOn]}>{label}</Text>
+          {underline ? <View style={[styles.linkUnderline, hovered && styles.linkUnderlineOn]} /> : null}
+        </View>
+      )}
     </Anchor>
   );
 }
 
 /**
- * One browser-style window of screenshots that loops forever. Swipe or scroll sideways,
- * press the arrows, or pick a tab; past the last slide it carries on to the first,
- * and back from the first to the last. It is a plain horizontal scroller with CSS
- * scroll snapping, so touch swiping, trackpads and keyboard scrolling all work. The
- * window takes the exact shape of the screenshots, so nothing is cropped or padded.
- *
- * The loop is a copy of the last slide before the first and a copy of the first
- * after the last. When a scroll settles on a copy, the view jumps (without
- * animating) to the real slide it copies, which looks identical, so it never
- * rewinds across the whole strip.
+ * Click-only product preview switcher. Tabs and summary sit above the framed
+ * desktop window—no autoplay timer, no carousel arrows, and no caption below the image.
  */
-const AUTO_SECONDS = 6;
-// How many 140ms pauses (about a second) the tabs wait for an arrow, tab or
-// autoplay scroll to arrive before trusting wherever the strip stopped.
-const HEADING_MAX_WAITS = 7;
-
-function Gallery({ slides }: { slides: readonly GallerySlide[] }) {
-  const motion = useContext(MotionContext);
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const count = slides.length;
-  // Position in the strip of count + 2 panels: 0 is the copy of the last slide,
-  // 1 to count are the real slides, count + 1 is the copy of the first.
-  const rawRef = useRef(1);
-  // Where an arrow press is heading, so quick presses add up instead of counting once.
-  const pendingRef = useRef<number | null>(null);
-  // Where a scroll the page started (arrow, tab, autoplay) is heading, until it settles.
-  const headingRef = useRef<number | null>(null);
-  // How many pauses that scroll has waited through without arriving.
-  const headingWaitsRef = useRef(0);
-  // Where the last scroll event put the strip.
-  const lastRawRef = useRef(1);
-  const widthRef = useRef(0);
+function ProductPreview({ slides, stacked, motion }: { slides: readonly GallerySlide[]; stacked: boolean; motion: boolean }) {
   const [index, setIndex] = useState(0);
-  // The window's width in pixels. Percentage widths do not resolve inside a
-  // horizontal scroller, so each panel is sized in pixels once this is measured;
-  // until then the first real slide fills the window, which is what the server renders.
-  const [stageWidth, setStageWidth] = useState(0);
-  // Autoplay: moves on every AUTO_SECONDS while the gallery is on screen, pauses
-  // under the mouse, and stops for good once the visitor picks a slide themselves.
-  const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
-  const [auto, setAuto] = useState(true);
-  const [inView, setInView] = useState(false);
-  const [hovered, hoverProps] = useHover();
-  const running = motion && auto && inView && !hovered && stageWidth > 0;
-
-  const panels = [
-    { key: `${slides[count - 1].id}-before`, slide: slides[count - 1] },
-    ...slides.map((slide) => ({ key: slide.id, slide })),
-    { key: `${slides[0].id}-after`, slide: slides[0] },
-  ];
-
-  const realIndex = (raw: number) => (((raw - 1) % count) + count) % count;
-
-  const scrollToRaw = (raw: number, animated: boolean) => {
-    rawRef.current = raw;
-    headingRef.current = animated ? raw : null;
-    headingWaitsRef.current = 0;
-    setIndex(realIndex(raw));
-    scroller.current?.scrollTo({ x: raw * widthRef.current, animated });
-  };
-
-  const step = (direction: 1 | -1) => {
-    let base = pendingRef.current ?? rawRef.current;
-    // Already on (or heading to) a copy at either end: jump to the real slide
-    // it copies, which looks the same, and step on from there, so the press
-    // is not lost against the end of the strip.
-    if (base + direction > count + 1 || base + direction < 0) {
-      base = base === 0 ? count : 1;
-      scrollToRaw(base, false);
-    }
-    const target = base + direction;
-    pendingRef.current = target;
-    scrollToRaw(target, motion);
-  };
-
-  // Once scrolling has stopped on a copy, jump to the real slide it copies.
-  const normalize = () => {
-    if (rawRef.current === 0) scrollToRaw(count, false);
-    else if (rawRef.current === count + 1) scrollToRaw(1, false);
-  };
-
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, layoutMeasurement } = event.nativeEvent;
-    if (layoutMeasurement.width <= 0) return;
-    const raw = Math.round(contentOffset.x / layoutMeasurement.width);
-    lastRawRef.current = raw;
-    // While an arrow, tab or autoplay scroll is on its way, the tab and caption
-    // stay on the slide it is heading to. Following the scroll position would
-    // flick them back to the old slide and forward again on the way.
-    if (headingRef.current === null) {
-      rawRef.current = raw;
-      setIndex(realIndex(raw));
-    }
-    if (settle.current) clearTimeout(settle.current);
-    settle.current = setTimeout(settleScroll, 140);
-  };
-
-  // Scrolling has paused. A scroll the page started counts as done only once
-  // the strip is on its target (a pause before it gets there is not the end),
-  // or after HEADING_MAX_WAITS pauses, when it trusts wherever the strip stopped.
-  const settleScroll = () => {
-    const heading = headingRef.current;
-    if (heading !== null) {
-      if (lastRawRef.current !== heading && headingWaitsRef.current < HEADING_MAX_WAITS) {
-        headingWaitsRef.current += 1;
-        settle.current = setTimeout(settleScroll, 140);
-        return;
-      }
-      headingRef.current = null;
-      rawRef.current = lastRawRef.current;
-      setIndex(realIndex(lastRawRef.current));
-    }
-    pendingRef.current = null;
-    normalize();
-  };
-
-  // The visitor takes over: autoplay stops, and the tabs follow their scroll from now on.
-  const takeOver = () => {
-    setAuto(false);
-    headingRef.current = null;
-  };
-
-  // A sideways trackpad or wheel scroll is the visitor choosing a slide.
-  const onWheel = (event: { nativeEvent: WheelEvent }) => {
-    if (Math.abs(event.nativeEvent.deltaX) > Math.abs(event.nativeEvent.deltaY)) takeOver();
-  };
-
-  const onLayout = (event: LayoutChangeEvent) => {
-    widthRef.current = event.nativeEvent.layout.width;
-    setStageWidth(event.nativeEvent.layout.width);
-  };
-
-  // Start on the first real slide, and keep the same slide in view after a resize.
-  useEffect(() => {
-    if (stageWidth > 0) scroller.current?.scrollTo({ x: rawRef.current * stageWidth, animated: false });
-  }, [stageWidth]);
-
-  useEffect(
-    () => () => {
-      if (settle.current) clearTimeout(settle.current);
-    },
-    [],
-  );
-
-  // Autoplay only counts while at least part of the window is on screen.
-  useEffect(() => {
-    const node = wrapRef.current as unknown as HTMLElement | null;
-    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
-    const observer = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
-      threshold: 0.4,
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  // The latest `step`, for the autoplay timer.
-  const stepRef = useRef(step);
-  useEffect(() => {
-    stepRef.current = step;
-  });
-  useEffect(() => {
-    if (!running) return undefined;
-    const timer = setTimeout(() => stepRef.current(1), AUTO_SECONDS * 1000);
-    return () => clearTimeout(timer);
-  }, [index, running]);
+  const current = slides[index] ?? slides[0];
 
   return (
-    // Keyboard focus on a gallery control is the visitor taking over, so autoplay stops for good.
-    <View ref={wrapRef} {...hoverProps} {...({ onFocus: () => setAuto(false) } as object)}>
+    <View style={styles.previewWrap}>
+      <View style={[styles.previewToolbar, stacked && styles.previewToolbarStacked]}>
+        <View style={styles.tabs} role="tablist" aria-label="App views">
+          {slides.map((slide, position) => {
+            const on = position === index;
+            return (
+              <Pressable
+                key={slide.id}
+                role="tab"
+                aria-selected={on}
+                aria-label={`Show ${slide.label} view`}
+                onPress={() => setIndex(position)}
+                style={[styles.tab, on && styles.tabOn]}
+              >
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{slide.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[styles.previewSummary, stacked && styles.previewSummaryStacked]}>{current.caption}</Text>
+      </View>
+
       <View style={styles.browser}>
-        {/* A swipe is the visitor choosing a slide, so autoplay stops. */}
-        <View style={styles.viewport} onTouchStart={takeOver} {...({ onWheel } as object)}>
-          <ScrollView
-            ref={scroller}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            scrollEventThrottle={16}
-            onScroll={onScroll}
-            onLayout={onLayout}
-            style={[styles.scroller, { aspectRatio: slides[0].ratio }]}
-          >
-            {panels.map(({ key, slide }, position) => {
-              const width = (stageWidth > 0 ? stageWidth : position === 1 ? '100%' : 0) as ViewStyle['width'];
-              const isCopy = position === 0 || position === count + 1;
-              return (
-                <View key={key} style={[styles.slide, { width }]} aria-hidden={isCopy || undefined}>
-                  <Image
-                    source={slide.source}
-                    alt={isCopy ? '' : slide.alt}
-                    resizeMode="cover"
-                    style={styles.slideFill}
-                  />
-                </View>
-              );
-            })}
-          </ScrollView>
-          <Pressable
-            role="button"
-            aria-label="Previous screenshot"
-            onPress={() => {
-              setAuto(false);
-              step(-1);
-            }}
-            style={[styles.arrow, styles.arrowLeft]}
-          >
-            <ChevronLeftIcon size={22} color={land.text} />
-          </Pressable>
-          <Pressable
-            role="button"
-            aria-label="Next screenshot"
-            onPress={() => {
-              setAuto(false);
-              step(1);
-            }}
-            style={[styles.arrow, styles.arrowRight]}
-          >
-            <ChevronIcon size={22} color={land.text} />
-          </Pressable>
+        <View style={styles.browserChrome}>
+          <View style={styles.browserDots} aria-hidden>
+            <View style={styles.browserDot} />
+            <View style={styles.browserDot} />
+            <View style={styles.browserDot} />
+          </View>
+          <Text style={styles.browserTitle}>Wickglow — {current.label}</Text>
+          <Anchor href={APP_PATH} style={styles.browserLaunch}>
+            {(hovered) => (
+              <Text style={[styles.browserLaunchText, hovered && styles.linkTextOn]}>Launch →</Text>
+            )}
+          </Anchor>
+        </View>
+        <View
+          key={current.id}
+          style={[
+            styles.previewFrame,
+            { aspectRatio: current.ratio },
+            motion && [FRAMES.fadeSwap, web({ animationDuration: '240ms', animationTimingFunction: 'ease-out' })],
+          ]}
+        >
+          <Image source={current.source} alt={current.alt} resizeMode="cover" style={styles.slideFill} />
         </View>
       </View>
-      <View style={styles.tabs} role="tablist" aria-label="App views">
-        {slides.map((slide, position) => {
-          const on = position === index;
-          return (
-            <Pressable
-              key={slide.id}
-              role="tab"
-              aria-selected={on}
-              aria-label={`Show the ${slide.label} screenshot`}
-              onPress={() => {
-                // A tab names its slide outright: an arrow press still settling must not add to it.
-                pendingRef.current = null;
-                setAuto(false);
-                scrollToRaw(position + 1, motion);
-              }}
-              style={[styles.tab, on && styles.tabOn]}
-            >
-              <Text style={[styles.tabText, on && styles.tabTextOn]}>{slide.label}</Text>
-              {/* How long until autoplay moves on: fills once, then starts over on the next slide. */}
-              {on && running ? (
-                <View
-                  key={index}
-                  pointerEvents="none"
-                  style={[styles.tabTimer, FRAMES.fill, web({ animationDuration: `${AUTO_SECONDS}s`, animationTimingFunction: 'linear', animationFillMode: 'both' })]}
-                />
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
-      {/* Autoplay changes are not announced; a slide the visitor picks is. */}
-      <Text style={styles.caption} aria-live={running ? 'off' : 'polite'}>
-        {slides[index]?.caption}
-      </Text>
     </View>
   );
 }
 
-/** The phone screenshot in a device frame. It floats gently. */
+/** The phone screenshot in a static device frame with subtle hover elevation. */
 function PhoneShot() {
-  const motion = useContext(MotionContext);
+  const [hovered, hoverProps] = useHover();
   return (
-    <View style={[styles.phone, motion && loop(FRAMES.float, 7)]}>
+    <View {...hoverProps} style={[styles.phone, hovered && styles.phoneHover]}>
       <View style={[styles.phoneScreen, { aspectRatio: PHONE_SHOT.ratio }]}>
         <Image source={PHONE_SHOT.source} alt={PHONE_SHOT.alt} resizeMode="cover" style={styles.slideFill} />
       </View>
@@ -702,11 +677,11 @@ function PhoneShot() {
 function SectionHeading({ title, align = 'center' }: { title: string; align?: 'center' | 'start' }) {
   const start = align === 'start';
   return (
-    <Reveal style={[styles.sectionHead, start && styles.sectionHeadStart]}>
+    <View style={[styles.sectionHead, start && styles.sectionHeadStart]}>
       <Text role="heading" aria-level={2} style={[styles.sectionTitle, !start && styles.center]}>
         {title}
       </Text>
-    </Reveal>
+    </View>
   );
 }
 
@@ -722,7 +697,7 @@ function BentoCopy({ title, body }: { title: string; body: string }) {
   );
 }
 
-// Fixed pseudo-random digits and embers, so the server render and the browser match.
+// Fixed pseudo-random pattern and embers, so the server render and the browser match.
 const random = (() => {
   let seed = 11;
   return () => {
@@ -731,12 +706,11 @@ const random = (() => {
   };
 })();
 
-const ASCII = (() => {
-  const chars = '0123456789:.:.·  ';
-  return Array.from({ length: 60 }, () =>
-    Array.from({ length: 200 }, () => chars[Math.floor(random() * chars.length)]).join(''),
-  ).join('\n');
-})();
+const RING_TOKENS = ['25:00', 'focus', '05:00', 'rain', '15:00', 'lofi', 'break', 'fire', 'cafe', '·'];
+
+const RING_TEXT = Array.from({ length: 52 }, (_, row) =>
+  Array.from({ length: 22 }, (__, col) => RING_TOKENS[(row * 5 + col) % RING_TOKENS.length]).join('   '),
+).join('\n');
 
 const EMBERS = Array.from({ length: 12 }, () => ({
   left: `${(random() * 100).toFixed(1)}%`,
@@ -746,51 +720,196 @@ const EMBERS = Array.from({ length: 12 }, () => ({
   delay: -random() * 8,
 })) as { left: `${number}%`; top: `${number}%`; size: number; seconds: number; delay: number }[];
 
-const MAX = 1120;
-// Half-width and half-height of the hero ring. Its colour stops are percentages of these.
-const RING_SIZE = 'ellipse max(330px, min(720px, 74vw)) 720px at 50% 50%';
+const MAX = 1160;
+// Radius of the hero ring (true circle). Its colour stops are percentages of this radius.
+const RING_SIZE = 'circle max(360px, min(680px, 52vw)) at 50% 50%';
 
 const styles = StyleSheet.create({
   page: {
     flex: 1,
     backgroundColor: land.bg,
   },
-  pageContent: {
+  pageContent: web({
     alignItems: 'center',
-    overflow: 'hidden',
+    overflowX: 'hidden',
+    backgroundColor: land.bg,
+    backgroundImage: [
+      `linear-gradient(to bottom, ${land.heroTop} 0px, ${land.heroMid} 320px, transparent 820px)`,
+      `radial-gradient(circle 780px at 50% 42%, ${fade('#D6782C', 0.1)} 0%, transparent 70%)`,
+      `radial-gradient(ellipse 900px 600px at 20% 64%, ${fade('#C4631E', 0.08)} 0%, transparent 70%)`,
+      `radial-gradient(ellipse 800px 600px at 80% 86%, ${fade('#D6782C', 0.12)} 0%, transparent 65%)`,
+    ].join(', '),
+  }),
+  main: {
+    width: '100%',
+    alignItems: 'center',
   },
+  wrap: {
+    width: '100%',
+    maxWidth: MAX,
+    paddingHorizontal: 24,
+    alignSelf: 'center',
+  },
+
+  // Transparent top navigation bar floating over the hero
+  navBar: web({
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 76,
+    zIndex: 10,
+    justifyContent: 'center',
+  }),
+  navBarCompact: web({
+    height: 64,
+  }),
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  skipLink: web({
+    position: 'absolute',
+    left: 24,
+    top: -100,
+    backgroundColor: land.text,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.sm,
+    zIndex: 20,
+  }),
+  skipLinkVisible: web({
+    top: 12,
+  }),
+  skipLinkText: {
+    color: land.ink,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
+  },
+  brandMarkWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandGlow: web({
+    position: 'absolute',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundImage: `radial-gradient(circle, ${fade(land.accent, 0.28)} 0%, transparent 72%)`,
+  }),
+  brandText: {
+    color: land.text,
+    fontFamily: fonts.timeRegular,
+    fontSize: 19,
+    letterSpacing: -0.2,
+  },
+  versionBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.16),
+    backgroundColor: fade(land.wash, 0.04),
+  },
+  versionBadgeText: {
+    color: land.muted,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  navPillGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.1),
+    backgroundColor: fade(land.wash, 0.03),
+  },
+  navLink: {
+    color: land.link,
+    fontFamily: fonts.body,
+    fontSize: 14,
+  },
+  navCta: {
+    paddingHorizontal: 16,
+  },
+  textLinkHit: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  textLinkInner: {
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  linkUnderline: web({
+    height: 1,
+    width: '100%',
+    marginTop: 2,
+    backgroundColor: land.accent,
+    transform: 'scaleX(0)',
+    transformOrigin: 'left',
+    transitionProperty: 'transform',
+    transitionDuration: '160ms',
+    transitionTimingFunction: 'ease-out',
+  }),
+  linkUnderlineOn: web({
+    transform: 'scaleX(1)',
+  }),
 
   // Hero
   hero: web({
     width: '100%',
-    minHeight: '100vh',
-    overflow: 'hidden',
-    // react-native-web drops a background with two gradients, so the ring is its own layer (`ring`).
-    backgroundImage: `linear-gradient(to bottom, ${land.heroTop}, ${land.heroMid} 70%, ${land.heroBottom})`,
+    paddingTop: 232,
+    paddingBottom: 116,
   }),
-  fx: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  // The glowing ring: dark core, rust, bright orange, fading out 720px from the centre.
-  // On a narrow screen it narrows into a tall ellipse (RING_SIZE), so the orange
-  // stays at the screen's edges instead of falling off them.
+  heroCompact: web({
+    paddingTop: 180,
+    paddingBottom: 64,
+  }),
+  // Anchored so the ring's 50% midpoint (720px into the 1440px box) sits at
+  // 50% + 58px of the hero—matching (paddingTop - paddingBottom) / 2 so the
+  // entire flame-glow-to-metadata stack is centered inside the ring.
+  fx: web({
+    position: 'absolute',
+    top: '50%',
+    marginTop: -662,
+    left: 0,
+    right: 0,
+    height: 1440,
+    pointerEvents: 'none',
+  }),
   ring: web({
     ...StyleSheet.absoluteFill,
-    backgroundImage: `radial-gradient(${RING_SIZE}, #26160c 0, #26160c 40.3%, #5c2c10 51.4%, #e06d1e 59%, #8a3c12 70.8%, rgba(90,44,16,0) 100%)`,
+    opacity: 0.68,
+    backgroundImage: `radial-gradient(${RING_SIZE}, rgba(38,22,12,0.9) 0, rgba(38,22,12,0.9) 52%, #5c2c10 59%, #d9681b 66%, #8a3c12 77%, rgba(90,44,16,0) 100%)`,
   }),
-  // Faint timer digits, shown only in a band around the ring.
+  // Subtle Pomodoro intervals and ambient words, masked to the outer ring.
   ascii: web({
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',
     color: land.accent,
-    opacity: 0.5,
+    opacity: 0.1,
     fontFamily: MONO,
-    fontSize: 13,
-    lineHeight: 20,
-    letterSpacing: 2,
+    fontSize: 12,
+    lineHeight: 28,
+    letterSpacing: 3,
+    textAlign: 'center',
     whiteSpace: 'pre',
-    maskImage: `radial-gradient(${RING_SIZE}, transparent 0, transparent 41.7%, #000 51.4%, #000 62.5%, transparent 88.9%)`,
+    maskImage: `radial-gradient(${RING_SIZE}, transparent 0, transparent 52%, #000 61%, #000 69%, transparent 88%)`,
   }),
   ember: {
     position: 'absolute',
@@ -799,80 +918,108 @@ const styles = StyleSheet.create({
     backgroundColor: land.accent,
     boxShadow: `0 0 8px 2px ${fade('#FFA046', 0.5)}`,
   },
-  header: {
-    width: '100%',
-    maxWidth: 1200,
-    alignSelf: 'center',
-    paddingTop: 28,
-    paddingHorizontal: 24,
-    flexDirection: 'row',
+  heroCenter: {
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
-  brand: {
+  // HeroFlame's 176px box keeps 103px of upper halo room above the flame tip;
+  // -73px leaves 30px of visible upper glow in flow so the flame + glow and
+  // the bottom metadata line sit equidistant from the inner edges of the ring.
+  flameWrap: {
+    marginTop: -73,
+    marginBottom: 6,
+  },
+  flameWrapCompact: {
+    marginTop: -81,
+  },
+
+  // Highlighted global focus stat pill
+  statPill: {
+    marginBottom: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.accent, 0.32),
+    backgroundColor: fade(land.accent, 0.1),
+    boxShadow: `0 4px 20px ${fade(land.accent, 0.14)}`,
   },
-  brandText: {
-    color: land.text,
-    fontFamily: fonts.timeRegular,
-    fontSize: 19,
-  },
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 28,
-  },
-  navLink: {
-    color: land.link,
-    fontFamily: fonts.body,
-    fontSize: 14,
-  },
-  heroCenter: {
-    flexGrow: 1,
+  liveDotWrap: {
+    width: 10,
+    height: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 48,
   },
-  heroStat: {
-    marginTop: 4,
-    marginBottom: 14,
-    color: land.faint,
+  liveDotRing: {
+    position: 'absolute',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: land.accent,
+  },
+  liveDotCore: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: land.accent,
+  },
+  liveDotRingGreen: {
+    backgroundColor: '#62D0C0',
+  },
+  liveDotCoreGreen: {
+    backgroundColor: '#62D0C0',
+  },
+  statPillText: {
+    color: land.textSoft,
     fontFamily: fonts.body,
     fontVariant: ['tabular-nums'],
     fontSize: 13,
-    letterSpacing: 0.3,
-    textAlign: 'center',
+    letterSpacing: 0.15,
   },
+  statValue: {
+    color: land.text,
+    fontFamily: fonts.bodySemibold,
+  },
+  statSep: {
+    color: land.accent,
+  },
+
   heroTitle: web({
+    maxWidth: 820,
     color: land.text,
     fontFamily: fonts.timeLight,
-    fontSize: 'clamp(44px, 6vw, 80px)',
-    lineHeight: 'clamp(44px, 6vw, 80px)',
-    letterSpacing: -2,
+    fontSize: 'clamp(38px, 5.4vw, 72px)',
+    lineHeight: 'clamp(42px, 5.8vw, 76px)',
+    letterSpacing: -1.6,
     textAlign: 'center',
+    textWrap: 'balance',
   }),
   heroBody: web({
-    marginTop: 24,
-    maxWidth: 480,
+    marginTop: 20,
+    maxWidth: 580,
     color: land.textSoft,
     fontFamily: fonts.body,
     fontSize: 18,
-    lineHeight: 29,
+    lineHeight: 28,
     textAlign: 'center',
     textWrap: 'pretty',
   }),
   actions: {
-    marginTop: 36,
+    marginTop: 32,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 12,
   },
+  actionsCompact: {
+    width: '100%',
+    flexDirection: 'column',
+  },
   actionsLeft: {
-    marginTop: 32,
+    marginTop: 28,
     justifyContent: 'flex-start',
   },
   actionsCentered: {
@@ -881,16 +1028,32 @@ const styles = StyleSheet.create({
 
   // Buttons
   button: {
-    minHeight: 48,
-    paddingHorizontal: 26,
+    minHeight: 46,
+    paddingHorizontal: 24,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonSmall: {
     minHeight: 44,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
   },
+  buttonFull: {
+    width: '100%',
+  },
+  buttonInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  arrowShift: web({
+    transitionProperty: 'transform',
+    transitionDuration: '160ms',
+    transitionTimingFunction: 'ease-out',
+  }),
+  arrowShiftOn: web({
+    transform: 'translateX(3px)',
+  }),
   buttonText: web({
     color: land.text,
     fontFamily: fonts.bodyMedium,
@@ -903,9 +1066,10 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: land.text,
   },
-  primaryOn: {
+  primaryOn: web({
     backgroundColor: '#FFFFFF',
-  },
+    transform: 'translateY(-1px)',
+  }),
   primaryText: {
     color: land.ink,
   },
@@ -914,60 +1078,61 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: fade(land.line, 0.22),
   }),
-  ghostOn: {
-    backgroundColor: fade(land.wash, 0.12),
-  },
+  ghostOn: web({
+    backgroundColor: fade(land.wash, 0.14),
+    borderColor: fade(land.line, 0.36),
+    transform: 'translateY(-1px)',
+  }),
   // Every landing link eases its hover changes.
   link: web({
-    transitionProperty: 'background-color, border-color',
-    transitionDuration: '220ms',
+    transitionProperty: 'background-color, border-color, transform',
+    transitionDuration: '200ms',
     transitionTimingFunction: 'ease-out',
   }),
   linkText: web({
     transitionProperty: 'color',
-    transitionDuration: '220ms',
+    transitionDuration: '200ms',
   }),
   linkTextOn: {
     color: '#FFFFFF',
   },
 
-  // Quiet metadata line at the foot of the hero.
+  // Quiet metadata line at the foot of the hero copy stack.
+  heroMetaWrap: {
+    marginTop: 24,
+  },
   heroMeta: {
     color: land.muted,
     fontFamily: fonts.body,
-    fontSize: 13,
-    letterSpacing: 0.3,
+    fontSize: 14,
+    letterSpacing: 0.2,
     textAlign: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 36,
   },
 
   // Sections
   section: {
     width: '100%',
-    maxWidth: MAX,
-    paddingHorizontal: 24,
   },
-  demo: web({
-    paddingTop: 'clamp(96px, 14vw, 160px)',
+  previewSection: web({
+    paddingTop: 'clamp(56px, 7vw, 88px)',
   }),
-  features: web({
-    paddingTop: 'clamp(96px, 14vw, 160px)',
-    paddingBottom: 'clamp(72px, 10vw, 120px)',
+  featuresSection: web({
+    paddingTop: 'clamp(88px, 11vw, 136px)',
+    paddingBottom: 'clamp(72px, 9vw, 112px)',
   }),
   sectionHead: {
     alignItems: 'center',
-    marginBottom: 56,
+    marginBottom: 40,
   },
   sectionHeadStart: {
     alignItems: 'flex-start',
-    maxWidth: 620,
+    maxWidth: 640,
   },
   sectionTitle: web({
     color: land.text,
     fontFamily: fonts.timeLight,
-    fontSize: 'clamp(30px, 3.4vw, 42px)',
-    lineHeight: 'clamp(36px, 4.1vw, 50px)',
+    fontSize: 'clamp(28px, 3.2vw, 40px)',
+    lineHeight: 'clamp(34px, 3.8vw, 48px)',
     letterSpacing: -0.8,
     textWrap: 'balance',
   }),
@@ -981,67 +1146,29 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
 
-  // Gallery: a clean framed viewport around the shots.
-  browser: {
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: fade(land.line, 0.14),
-    backgroundColor: land.windowBg,
-    boxShadow: `0 40px 120px ${fade(land.glow, 0.18)}`,
+  // Product preview
+  previewWrap: {
+    gap: 20,
   },
-  viewport: {
-    overflow: 'hidden',
-  },
-  scroller: web({
-    width: '100%',
-    flexGrow: 0,
-    scrollSnapType: 'x mandatory',
-  }),
-  slide: web({
-    height: '100%',
-    overflow: 'hidden',
-    scrollSnapAlign: 'start',
-    scrollSnapStop: 'always',
-  }),
-  // A local image keeps its own pixel size unless told otherwise, so fill its box explicitly.
-  slideFill: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-  },
-  arrow: web({
-    position: 'absolute',
-    top: '50%',
-    marginTop: -22,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  previewToolbar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: fade(land.bg, 0.55),
-    borderWidth: 1,
-    borderColor: fade(land.line, 0.14),
-    backdropFilter: 'blur(12px)',
-    cursor: 'pointer',
-  }),
-  arrowLeft: {
-    left: 14,
+    justifyContent: 'space-between',
+    gap: 20,
   },
-  arrowRight: {
-    right: 14,
+  previewToolbarStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 14,
   },
   tabs: {
-    alignSelf: 'center',
     flexDirection: 'row',
     gap: 4,
     padding: 4,
-    marginTop: 28,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: fade(land.line, 0.14),
+    backgroundColor: fade(land.wash, 0.03),
   },
   tab: web({
     minHeight: 44,
@@ -1050,22 +1177,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     cursor: 'pointer',
     transitionProperty: 'background-color',
-    transitionDuration: '250ms',
+    transitionDuration: '200ms',
   }),
   tabOn: {
     backgroundColor: land.text,
   },
-  // The autoplay timer under the active tab's label.
-  tabTimer: web({
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 6,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: fade(land.ink, 0.35),
-    transformOrigin: 'left',
-  }),
   tabText: web({
     color: land.link,
     fontFamily: fonts.bodyMedium,
@@ -1075,49 +1191,118 @@ const styles = StyleSheet.create({
   tabTextOn: {
     color: land.ink,
   },
-  caption: web({
-    alignSelf: 'center',
-    maxWidth: 440,
-    minHeight: 48,
-    marginTop: 16,
-    color: land.muted,
+  previewSummary: web({
+    flexShrink: 1,
+    color: land.textSoft,
     fontFamily: fonts.body,
     fontSize: 15,
-    lineHeight: 24,
-    textAlign: 'center',
-    textWrap: 'balance',
+    lineHeight: 22,
+    textAlign: 'right',
+    maxWidth: 520,
   }),
-
-  // Features: the bento grid of the app's own pieces.
-  bentoGrid: {
-    gap: 16,
+  previewSummaryStacked: {
+    textAlign: 'left',
   },
-  bentoRow: {
+  browser: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.18),
+    backgroundColor: land.windowBg,
+    boxShadow: `0 36px 100px ${fade(land.glow, 0.2)}`,
+  },
+  browserChrome: {
+    height: 42,
+    paddingHorizontal: 16,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: fade(land.line, 0.1),
+    backgroundColor: fade(land.wash, 0.03),
   },
-  // Each card's flexBasis is the width it wants on a wide screen. React Native's
-  // flexShrink defaults to 0, so without these two a card wider than a phone
-  // keeps that width and spills off the right edge.
+  browserDots: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  browserDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: fade(land.line, 0.24),
+  },
+  browserTitle: {
+    color: land.muted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+  },
+  browserLaunch: {
+    minHeight: 32,
+    justifyContent: 'center',
+  },
+  browserLaunchText: {
+    color: land.accent,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+  },
+  previewFrame: {
+    width: '100%',
+    overflow: 'hidden',
+  },
+  slideFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+
+  // Features: 12-column asymmetric bento grid
+  bentoGrid: {
+    width: '100%',
+    gap: 20,
+  },
   bento: web({
-    flexShrink: 1,
-    minWidth: 0,
-    padding: 'clamp(20px, 4vw, 28px)',
+    padding: 'clamp(22px, 3vw, 28px)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: fade(land.line, 0.1),
+    borderColor: fade(land.line, 0.12),
     backgroundColor: fade(land.wash, 0.035),
     justifyContent: 'space-between',
-    gap: 24,
+    gap: 20,
+    transitionProperty: 'transform, border-color, background-color',
+    transitionDuration: '220ms',
+    transitionTimingFunction: 'ease-out',
   }),
-  // Cards with a picture beside the text align both to the top; the others keep the picture on top and the text at the bottom.
-  bentoCandle: { flexGrow: 1.7, flexBasis: 420, justifyContent: 'flex-start' },
-  bentoXp: { flexGrow: 1, flexBasis: 250 },
-  bentoTasks: { flexGrow: 1, flexBasis: 320 },
-  bentoSounds: { flexGrow: 1, flexBasis: 320 },
-  bentoCalendar: { flexGrow: 1.15, flexBasis: 520, justifyContent: 'flex-start' },
-  bentoSync: { flexGrow: 1, flexBasis: 340, justifyContent: 'flex-start' },
+  bentoHover: web({
+    transform: 'translateY(-2px)',
+    borderColor: fade(land.line, 0.26),
+    backgroundColor: fade(land.wash, 0.055),
+  }),
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cardEyebrow: {
+    color: land.muted,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+    letterSpacing: 0.2,
+  },
+  eqWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 2,
+    height: 14,
+  },
+  eqBar: web({
+    width: 3,
+    height: 13,
+    borderRadius: 1.5,
+    backgroundColor: land.accent,
+    transformOrigin: 'bottom',
+  }),
   bentoSplit: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1146,21 +1331,18 @@ const styles = StyleSheet.create({
   androidSection: web({
     width: '100%',
     alignItems: 'center',
-    paddingTop: 'clamp(72px, 10vw, 120px)',
-    paddingBottom: 'clamp(96px, 14vw, 160px)',
-    paddingHorizontal: 24,
-    backgroundImage: `radial-gradient(ellipse at 70% 60%, ${fade('#D6782C', 0.3)} 0, transparent 55%)`,
+    paddingTop: 'clamp(72px, 9vw, 112px)',
+    paddingBottom: 'clamp(88px, 11vw, 136px)',
   }),
   android: {
-    width: '100%',
-    maxWidth: 1000,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 64,
   },
   androidStacked: {
     flexDirection: 'column',
-    gap: 48,
+    gap: 44,
   },
   androidText: {
     flexGrow: 1,
@@ -1176,6 +1358,45 @@ const styles = StyleSheet.create({
     marginTop: 16,
     maxWidth: 440,
   },
+  installSteps: {
+    marginTop: 22,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  installStepsCentered: {
+    justifyContent: 'center',
+  },
+  installStep: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: fade(land.line, 0.14),
+    backgroundColor: fade(land.wash, 0.04),
+  },
+  installStepNum: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: fade(land.accent, 0.2),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  installStepNumText: {
+    color: land.accent,
+    fontFamily: fonts.bodySemibold,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  installStepText: {
+    color: land.textSoft,
+    fontFamily: fonts.body,
+    fontSize: 13,
+  },
   version: {
     marginTop: 14,
     color: land.faint,
@@ -1183,16 +1404,23 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontSize: 13,
   },
-  phone: {
-    width: 'clamp(200px, 60vw, 250px)' as unknown as number,
+  phone: web({
+    width: 'clamp(200px, 60vw, 250px)',
     flexShrink: 0,
     padding: 10,
     borderRadius: 40,
     borderWidth: 1,
     borderColor: fade(land.line, 0.18),
     backgroundColor: land.phoneBg,
-    boxShadow: `0 40px 100px ${fade(land.glow, 0.28)}`,
-  },
+    boxShadow: `0 40px 100px ${fade(land.glow, 0.26)}`,
+    transitionProperty: 'transform, border-color',
+    transitionDuration: '220ms',
+    transitionTimingFunction: 'ease-out',
+  }),
+  phoneHover: web({
+    transform: 'translateY(-3px)',
+    borderColor: fade(land.line, 0.32),
+  }),
   phoneScreen: {
     width: '100%',
     borderRadius: 32,
@@ -1200,18 +1428,43 @@ const styles = StyleSheet.create({
     backgroundColor: land.heroTop,
   },
 
-  // Footer
+  // Closing CTA + Footer
+  closingWrap: {
+    paddingTop: 24,
+  },
+  closingBand: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 28,
+    paddingVertical: 48,
+    borderTopWidth: 1,
+    borderTopColor: fade(land.line, 0.12),
+  },
+  closingBandStacked: {
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  closingCopy: {
+    flexShrink: 1,
+    maxWidth: 520,
+    gap: 10,
+  },
+  closingBody: {
+    maxWidth: 440,
+  },
+  closingActions: {
+    marginTop: 0,
+  },
   footer: {
-    width: '100%',
-    maxWidth: 1080,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 20,
-    paddingTop: 28,
-    paddingBottom: 40,
-    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 36,
     borderTopWidth: 1,
     borderTopColor: fade(land.line, 0.12),
   },
@@ -1219,7 +1472,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     gap: 12,
-    paddingTop: 24,
+    paddingTop: 20,
     paddingBottom: 32,
   },
   footerName: {
@@ -1231,7 +1484,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     columnGap: 24,
-    rowGap: 12,
+    rowGap: 8,
   },
   footerLinksCompact: {
     justifyContent: 'center',
