@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PencilIcon } from '@/components/wickglow/shared/icons';
 import { MAX_NAME_LENGTH } from '@/src/data/auth';

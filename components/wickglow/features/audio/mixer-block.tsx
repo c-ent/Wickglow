@@ -1,6 +1,5 @@
 import { colors } from '@/src/theme/tokens';
 import Slider from '@react-native-community/slider';
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useWickglow } from '@/components/wickglow/logic';
 import { panelStyles as styles } from '@/components/wickglow/shared/panel-styles';

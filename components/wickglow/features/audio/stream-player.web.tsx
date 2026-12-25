@@ -1,5 +1,5 @@
 import { keepsWebPlaybackWhenHidden, streamServiceName, StreamService } from '@/src/core/stream-links';
-import React, { createElement, useEffect, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 import { panelStyles as styles } from '@/components/wickglow/shared/panel-styles';
 

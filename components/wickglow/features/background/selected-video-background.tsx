@@ -1,4 +1,3 @@
-import React from 'react';
 import type { VideoId } from '@/components/wickglow/domain/video-ids';
 import { useSceneSource } from '@/components/wickglow/features/background/scene-downloads';
 import { RAINY_CABIN_VIDEO, VIDEOS } from '@/components/wickglow/features/background/video-art';

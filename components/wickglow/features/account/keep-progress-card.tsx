@@ -1,4 +1,3 @@
-import React from 'react';
 import { Modal, Pressable, ScrollView, Text } from 'react-native';
 import type { ProgressSummary } from '@/components/wickglow/domain/account-sync';
 import { useAccount } from './account';

@@ -1,4 +1,3 @@
-import React from 'react';
 import type { PixelArtId } from '@/components/wickglow/domain/pixel-art-ids';
 import { PIXEL_ART } from '@/components/wickglow/features/background/pixel-art';
 import { useSceneSource } from '@/components/wickglow/features/background/scene-downloads';

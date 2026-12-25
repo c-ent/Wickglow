@@ -10,7 +10,7 @@ import {
   Outfit_500Medium,
 } from '@expo-google-fonts/outfit';
 import { useFonts } from 'expo-font';
-import React, { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { colors, fonts } from '@/src/theme/tokens';
 import { layoutForWindow } from '@/components/wickglow/features/layout';

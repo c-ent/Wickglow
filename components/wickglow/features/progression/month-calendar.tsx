@@ -1,5 +1,5 @@
 import { colors, fade, fonts, rounded } from '@/src/theme/tokens';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MonthCell, MonthRef, MonthShade } from '@/components/wickglow/theme';
 import { monthGrid, monthRef, monthShade, quietDayLine, shiftMonth } from '@/components/wickglow/theme';
