@@ -1,4 +1,3 @@
-import React from 'react';
 import { Animated, Platform, StyleSheet, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 

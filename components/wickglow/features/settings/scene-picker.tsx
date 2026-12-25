@@ -1,5 +1,5 @@
 import { colors, fonts, radius, rounded } from '@/src/theme/tokens';
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLoadingBackground } from '@/components/wickglow/features/background/background-loading';

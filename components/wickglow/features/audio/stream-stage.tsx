@@ -1,6 +1,6 @@
 import { playbackFor, streamServiceName, type StreamLink } from '@/src/core/stream-links';
 import { colors, fonts, radius, rounded } from '@/src/theme/tokens';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { StreamPlayer } from '@/components/wickglow/features/audio/stream-player';
 import { useWickglow } from '@/components/wickglow/logic';

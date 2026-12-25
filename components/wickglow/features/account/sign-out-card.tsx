@@ -1,4 +1,3 @@
-import React from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { colors } from '@/src/theme/tokens';
 import { useTone } from '@/components/wickglow/features/tone';

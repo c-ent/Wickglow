@@ -1,6 +1,6 @@
 import { recentDayMinutes } from '@/src/core/history';
 import { colors, fade, fonts } from '@/src/theme/tokens';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useWickglow } from '@/components/wickglow/logic';
 import { panelStyles as styles } from '@/components/wickglow/shared/panel-styles';

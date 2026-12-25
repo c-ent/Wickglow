@@ -1,5 +1,4 @@
 import { colors, fade, fonts, radius, rounded } from '@/src/theme/tokens';
-import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TaskIcon } from '@/components/wickglow/shared/icons';
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { colors, fade } from '@/src/theme/tokens';
 import { CloseIcon, GoogleIcon } from '@/components/wickglow/shared/icons';

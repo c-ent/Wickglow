@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { useWickglowClock } from '@/components/wickglow/logic';
 import { formatTime } from '@/components/wickglow/theme';

@@ -1,5 +1,4 @@
 import { colors } from '@/src/theme/tokens';
-import React from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useLoadingBackground } from '@/components/wickglow/features/background/background-loading';
 import { useReducedMotion } from '@/components/wickglow/hooks/use-reduced-motion';

@@ -1,5 +1,5 @@
 import { breakWax } from '@/src/theme/tokens';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useAnimatedValue } from '@/components/wickglow/hooks/use-animated-value';
 import Reanimated, {

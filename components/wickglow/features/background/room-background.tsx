@@ -1,4 +1,3 @@
-import React from 'react';
 import type { VideoId } from '@/components/wickglow/domain/video-ids';
 import { Crossfade } from '@/components/wickglow/features/background/crossfade';
 import { FillGradient } from '@/components/wickglow/features/background/fill-gradient';

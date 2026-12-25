@@ -1,6 +1,6 @@
 import { commitDurationMinutes, MAX_MINUTES } from '@/src/core/phase';
 import { colors, radius, rounded } from '@/src/theme/tokens';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useWickglow } from '@/components/wickglow/logic';
 import { panelStyles as styles } from '@/components/wickglow/shared/panel-styles';

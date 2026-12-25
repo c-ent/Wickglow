@@ -1,6 +1,5 @@
 import { colors, fonts, radius, rounded } from '@/src/theme/tokens';
 import { glassPanel } from '@/components/wickglow/shared/panel-styles';
-import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 interface SessionEndCardProps {
