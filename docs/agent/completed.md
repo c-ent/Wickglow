@@ -68,6 +68,7 @@ What Wickglow has shipped, one line per feature. The detail of each change is in
 
 - Landing page at `/` with the hero, gallery, feature cards and the Android download; the web app at `/app`; returning visitors skip to `/app`.
 - Landing hero shows the app's candle flame inside the ring. "Open in browser" leads, and "Download for Android" leads only on Android phones and tablets.
+- Focus totals in the landing hero: a daily GitHub job (`.github/workflows/daily-stats.yml`) copies them from Firestore and commits only when they change.
 - Privacy policy at `/privacy`, account deletion page at `/delete-account`; deployed on Vercel at <https://wickglow.vercel.app>.
 - "About Wickglow" link in Timer settings opens the landing page in a new tab.
 
