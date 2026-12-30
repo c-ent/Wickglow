@@ -102,6 +102,17 @@ function parseFirestoreNumber(field) {
   return 0;
 }
 
+/**
+ * The snapshot saved by the last run, or null when it is missing or unreadable.
+ */
+function readSavedSnapshot() {
+  try {
+    return JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   const serviceAccount = loadServiceAccount();
   const accessToken = await getAccessToken(serviceAccount);
@@ -126,6 +137,13 @@ async function main() {
     const doc = await response.json();
     totalMinutes = parseFirestoreNumber(doc.fields?.totalMinutes);
     totalSessions = parseFirestoreNumber(doc.fields?.totalSessions);
+  }
+
+  // A new `updatedAt` alone would give the daily workflow a commit and a deploy.
+  const saved = readSavedSnapshot();
+  if (saved?.totalMinutes === totalMinutes && saved?.totalSessions === totalSessions) {
+    console.log('Totals unchanged; nothing written.');
+    return;
   }
 
   const snapshot = {
